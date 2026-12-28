@@ -113,6 +113,10 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 
 - Branch `feature/adminlte` di-merge ke `main` dengan merge commit, lalu di-push ke GitHub.
 
+### 23.26: perbaikan CI
+
+- CI di `main` gagal pada `npm run check` karena pemeriksaan format mencakup `CHANGELOG.md`. File ini dikecualikan di `vite.config.ts`.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.

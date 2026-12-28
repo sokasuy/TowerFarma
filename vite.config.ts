@@ -40,6 +40,7 @@ export default defineConfig({
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
             '.github/**',
+            'CHANGELOG.md',
             'composer.json',
             'resources/css/adminlte.css',
             'resources/js/adminlte.js',
