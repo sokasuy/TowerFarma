@@ -2,7 +2,7 @@
 
 Semua perubahan pada project ini, urut dari yang paling lama. Waktu dalam WIB (UTC+7).
 
-Perubahan sampai commit `0562731` sudah masuk git. Perubahan sesudahnya, pada 28 Desember 2026 mulai pukul 19.22, **belum di-commit** dan berada di branch `feature/adminlte`. Jamnya adalah jam permintaan atau perkiraan dari urutan pengerjaan.
+Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `feature/adminlte` (commit `9339408`, "commit ketiga"). Jamnya adalah jam permintaan atau perkiraan dari urutan pengerjaan.
 
 ## Kondisi saat ini
 
@@ -99,6 +99,11 @@ Perubahan sampai commit `0562731` sudah masuk git. Perubahan sesudahnya, pada 28
 
 - `changelog.MD` diganti nama menjadi `CHANGELOG.md`.
 - `CLAUDE.md` diberi instruksi agar setiap perubahan langsung dicatat di file ini. `CLAUDE.md` tidak dilacak git.
+
+### 23.10–23.12: commit
+
+- Pukul 23.10: semua perubahan sejak pukul 19.22 di-commit sebagai `9339408` ("commit ketiga").
+- Pukul 23.12: catatan changelog ini diperbarui dan di-commit terpisah.
 
 ## Perubahan pada database PostgreSQL
 
