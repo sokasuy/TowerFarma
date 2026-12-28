@@ -10,6 +10,7 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Autentikasi memakai Laravel Fortify: login, reset password, dan 2FA.
 - Database PostgreSQL `is_towerfarma`, dipakai bersama aplikasi desktop.
 - Manajemen user dan role dari web.
+- Form karyawan (`msemployee`): daftar, tambah, dan ubah.
 
 ## Timeline
 
@@ -117,6 +118,18 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 
 - CI di `main` gagal pada `npm run check` karena pemeriksaan format mencakup `CHANGELOG.md`. File ini dikecualikan di `vite.config.ts`.
 
+### 23.57: form karyawan (belum di-commit)
+
+- Menu **Master Data > Karyawan** untuk `superuser` dan `admin`: daftar, pencarian, tambah, dan ubah. Tidak ada hapus.
+- IDK dibuat otomatis: kode jenis kelamin (F/M) + tanggal masuk (YYMMDD) + nomor urut 4 digit mulai 0000. IDK tidak berubah saat data diubah.
+- Validasi NIK dan No. KK (16 digit atau `-`), NPWP (20 digit atau kosong), No. HP, dan email.
+- Pilihan jenis kelamin, status, agama, dan golongan darah diambil dari `msgeneral`; cabang dari `msbranch`.
+- BPJS Ketenagakerjaan berupa pilihan ganda; No. BPJS Kesehatan wajib jika peserta.
+- Jika RESIGN, tanggal berhenti = tanggal terakhir bekerja + 1 hari.
+- Semua isian disimpan dalam huruf besar.
+- Migrasi `msemployee`, `msgeneral`, dan `msbranch` hanya untuk test dan instalasi kosong.
+- File `public/hot` sisa dev server yang sudah mati dihapus karena membuat halaman tampil tanpa CSS.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -126,6 +139,7 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - Akun pertama diberi role `superuser` dan ditandai sudah terverifikasi.
 - Satu catatan migrasi bawaan paket AdminLTE tercatat di tabel `migrations` tanpa mengubah tabel lain.
 - Tabel `msrole` tidak diubah saat pengerjaan. Role yang ditambahkan dari web akan masuk ke tabel ini.
+- Migrasi tabel karyawan tercatat di tabel `migrations`; `msemployee`, `msgeneral`, dan `msbranch` tidak diubah.
 - Tabel `msuser` tidak ditulis. Di tengah pengerjaan muncul kolom `remember_token` dan `two_factor_*` pada tabel ini. Kolom itu tidak ditambahkan lewat pengerjaan ini, asalnya belum diketahui, dan isinya kosong saat diperiksa.
 
 ## Hal yang masih terbuka

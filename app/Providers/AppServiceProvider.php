@@ -35,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('manage-users', fn (User $user): bool => $user->canManageUsers());
 
+        // Data karyawan memuat NIK dan NPWP, jadi aksesnya sama dengan manajemen user.
+        Gate::define('manage-employees', fn (User $user): bool => $user->canManageUsers());
+
         $this->configureDefaults();
     }
 

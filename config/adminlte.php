@@ -260,6 +260,8 @@ return [
 
     'menu' => [
         ['text' => 'Dashboard', 'url' => 'dashboard', 'icon' => 'bi bi-speedometer2'],
+        ['header' => 'MASTER DATA', 'can' => 'manage-employees'],
+        ['text' => 'Karyawan', 'url' => 'employees', 'icon' => 'bi bi-person-vcard', 'can' => 'manage-employees', 'active' => ['employees*']],
         ['header' => 'ADMINISTRASI', 'can' => 'manage-users'],
         ['text' => 'Pengguna', 'url' => 'users', 'icon' => 'bi bi-people', 'can' => 'manage-users', 'active' => ['users*']],
         ['text' => 'Role', 'url' => 'roles', 'icon' => 'bi bi-shield-lock', 'can' => 'manage-users'],
