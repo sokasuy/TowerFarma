@@ -109,6 +109,10 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 
 - Branch `feature/adminlte` di-push ke GitHub. Belum digabung ke `main`.
 
+### 23.24: digabung ke main
+
+- Branch `feature/adminlte` di-merge ke `main` dengan merge commit, lalu di-push ke GitHub.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
