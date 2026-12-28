@@ -105,6 +105,10 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Pukul 23.10: semua perubahan sejak pukul 19.22 di-commit sebagai `9339408` ("commit ketiga").
 - Pukul 23.12: catatan changelog ini diperbarui dan di-commit terpisah.
 
+### 23.13: push ke GitHub
+
+- Branch `feature/adminlte` di-push ke GitHub. Belum digabung ke `main`.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
