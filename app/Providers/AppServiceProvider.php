@@ -2,9 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -23,6 +27,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Paginator::useBootstrapFive();
+
+        // Paket AdminLTE menambahkan path bahasanya sendiri yang menimpa lang/,
+        // jadi terjemahan kita didaftarkan sesudahnya.
+        Lang::addPath(lang_path('overrides'));
+
+        Gate::define('manage-users', fn (User $user): bool => $user->canManageUsers());
+
         $this->configureDefaults();
     }
 
