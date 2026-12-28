@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "baf709d6d3f7970a00fe1521587ca364",
+    "content-hash": "d4b43d095d90086c6d6ff05f5be3dbd0",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -197,6 +197,74 @@
             ],
             "time": "2026-09-06T14:11:38+00:00",
             "published-time": "2026-09-06T14:15:00+00:00"
+        },
+        {
+            "name": "colorlibhq/adminlte-laravel",
+            "version": "v1.7.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/ColorlibHQ/adminlte-laravel.git",
+                "reference": "5b00bbd5cd5bb5ed980cc35ea2d9efdb31864c69"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/ColorlibHQ/adminlte-laravel/zipball/5b00bbd5cd5bb5ed980cc35ea2d9efdb31864c69",
+                "reference": "5b00bbd5cd5bb5ed980cc35ea2d9efdb31864c69",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/support": "^13.0",
+                "illuminate/view": "^13.0",
+                "php": "^8.3"
+            },
+            "require-dev": {
+                "larastan/larastan": "^3.15",
+                "laravel/pint": "^1.32",
+                "orchestra/testbench": "^11.3",
+                "phpunit/phpunit": "^12.4 || ^13.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "ColorlibHQ\\AdminLte\\AdminLteServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "ColorlibHQ\\AdminLte\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Colorlib",
+                    "homepage": "https://colorlib.com"
+                }
+            ],
+            "description": "Official AdminLTE 4 integration for Laravel — Bootstrap 5.3, vanilla JS, Vite-ready.",
+            "homepage": "https://adminlte.io",
+            "keywords": [
+                "AdminLTE",
+                "admin",
+                "blade",
+                "bootstrap",
+                "bootstrap5",
+                "dashboard",
+                "laravel",
+                "template",
+                "vite"
+            ],
+            "support": {
+                "issues": "https://github.com/ColorlibHQ/adminlte-laravel/issues",
+                "source": "https://github.com/ColorlibHQ/adminlte-laravel"
+            },
+            "time": "2026-12-04T12:17:55+00:00",
+            "published-time": "2026-12-04T12:18:03+00:00"
         },
         {
             "name": "dasprid/enum",
@@ -1232,79 +1300,6 @@
             "published-time": "2026-08-24T17:13:22+00:00"
         },
         {
-            "name": "inertiajs/inertia-laravel",
-            "version": "v3.8.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/inertiajs/inertia-laravel.git",
-                "reference": "ee6aa7a7cb0dc384573abec561a96fea4dc64af9"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/inertiajs/inertia-laravel/zipball/ee6aa7a7cb0dc384573abec561a96fea4dc64af9",
-                "reference": "ee6aa7a7cb0dc384573abec561a96fea4dc64af9",
-                "shasum": ""
-            },
-            "require": {
-                "ext-json": "*",
-                "laravel/framework": "^11.35|^12.0|^13.0",
-                "php": "^8.2.0",
-                "symfony/console": "^7.0|^8.0"
-            },
-            "conflict": {
-                "laravel/boost": "<2.5.0"
-            },
-            "require-dev": {
-                "guzzlehttp/guzzle": "^7.15.2|^8.0",
-                "larastan/larastan": "^3.0",
-                "laravel/pint": "^1.16",
-                "mockery/mockery": "^1.3.3",
-                "orchestra/testbench": "^9.2|^10.0|^11.0",
-                "phpunit/phpunit": "^11.5|^12.0|^13.0"
-            },
-            "suggest": {
-                "ext-pcntl": "Recommended when running the Inertia SSR server via the `inertia:start-ssr` artisan command."
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Inertia\\ServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "files": [
-                    "./helpers.php"
-                ],
-                "psr-4": {
-                    "Inertia\\": "src"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Jonathan Reinink",
-                    "email": "jonathan@reinink.ca",
-                    "homepage": "https://reinink.ca"
-                }
-            ],
-            "description": "The Laravel adapter for Inertia.js.",
-            "keywords": [
-                "inertia",
-                "laravel"
-            ],
-            "support": {
-                "issues": "https://github.com/inertiajs/inertia-laravel/issues",
-                "source": "https://github.com/inertiajs/inertia-laravel/tree/v3.8.0"
-            },
-            "time": "2026-11-22T20:06:01+00:00",
-            "published-time": "2026-11-23T20:34:06+00:00"
-        },
-        {
             "name": "laravel/chisel",
             "version": "v0.1.1",
             "source": {
@@ -1915,73 +1910,6 @@
             },
             "time": "2026-11-11T14:11:46+00:00",
             "published-time": "2026-11-17T15:22:49+00:00"
-        },
-        {
-            "name": "laravel/wayfinder",
-            "version": "v0.1.23",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/laravel/wayfinder.git",
-                "reference": "e7b0914d194201e54ba320ef38137b47a7daca98"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/laravel/wayfinder/zipball/e7b0914d194201e54ba320ef38137b47a7daca98",
-                "reference": "e7b0914d194201e54ba320ef38137b47a7daca98",
-                "shasum": ""
-            },
-            "require": {
-                "illuminate/console": "^11.0|^12.0|^13.0",
-                "illuminate/filesystem": "^11.0|^12.0|^13.0",
-                "illuminate/routing": "^11.0|^12.0|^13.0",
-                "illuminate/support": "^11.0|^12.0|^13.0",
-                "php": "^8.2",
-                "phpstan/phpdoc-parser": "^2.3"
-            },
-            "conflict": {
-                "laravel/boost": "<2.5.0"
-            },
-            "require-dev": {
-                "laravel/pint": "^1.21",
-                "orchestra/testbench": "^11.0|^10.1|^9.0"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Laravel\\Wayfinder\\WayfinderServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Laravel\\Wayfinder\\": "src"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Taylor Otwell",
-                    "email": "taylor@laravel.com"
-                }
-            ],
-            "description": "Generate TypeScript representations of your Laravel actions and routes.",
-            "homepage": "https://github.com/laravel/wayfinder",
-            "keywords": [
-                "laravel",
-                "php",
-                "routes",
-                "typescript"
-            ],
-            "support": {
-                "issues": "https://github.com/laravel/wayfinder/issues",
-                "source": "https://github.com/laravel/wayfinder"
-            },
-            "time": "2026-10-16T14:24:32+00:00",
-            "published-time": "2026-10-16T14:28:53+00:00"
         },
         {
             "name": "league/commonmark",
