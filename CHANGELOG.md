@@ -175,6 +175,11 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Reset password lewat email hanya untuk superuser aktif. Token lama tidak bisa dipakai jika role atau masa aktif sudah berubah.
 - Email baru benar-benar terkirim setelah SMTP diisi di `.env` (sekarang `MAIL_MAILER=log`).
 
+### 22.13 WIB: email lewat Resend (hanya `.env`)
+
+- Pengiriman email dipindah dari `log` ke SMTP Resend (`smtp.resend.com`, port 587), pengirim `onboarding@resend.dev`.
+- `MAIL_SCHEME=tls` diganti `smtp` karena `tls` ditolak Laravel. Login SMTP ke Resend berhasil; email belum dicoba dikirim.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -192,7 +197,7 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 
 ## Hal yang masih terbuka
 
-- `MAIL_MAILER=log`, jadi email reset password belum terkirim sungguhan; SMTP perlu diisi di `.env`.
+- Pengirim `onboarding@resend.dev` hanya bisa mengirim ke email pemilik akun Resend; untuk penerima lain, verifikasi domain di Resend.
 - Sebagian pesan bawaan Laravel masih berbahasa Inggris.
 - Hak "menghapus" dan "mencetak" sudah tersimpan, tetapi belum ada tombol hapus atau cetak di web.
 - Role `admin` belum diberi hak Master Role Right dan Master Form List.
