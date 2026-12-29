@@ -12,9 +12,9 @@ class DashboardController extends Controller
     public function __invoke(Request $request): View
     {
         return view('dashboard', [
-            'stats' => $request->user()->can('manage-users') ? [
+            'stats' => $request->user()->can('FormMasterUser') ? [
                 'users' => User::count(),
-                'activeUsers' => User::where('is_active', true)->count(),
+                'activeUsers' => User::where('is_active', true)->withinPeriod()->count(),
                 'roles' => Role::count(),
             ] : null,
         ]);

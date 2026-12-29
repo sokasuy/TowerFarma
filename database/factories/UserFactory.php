@@ -36,6 +36,8 @@ class UserFactory extends Factory
             'two_factor_confirmed_at' => null,
             'role' => null,
             'is_active' => true,
+            'startdate' => '2000-01-01',
+            'enddate' => null,
         ];
     }
 

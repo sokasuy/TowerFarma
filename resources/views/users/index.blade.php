@@ -7,9 +7,11 @@
                 <input type="search" name="search" value="{{ $search }}" placeholder="Cari nama atau email" class="form-control form-control-sm">
                 <button type="submit" class="btn btn-sm btn-outline-secondary">Cari</button>
             </form>
-            <a href="{{ route('users.create') }}" class="btn btn-sm btn-primary ms-auto">
-                <i class="bi bi-person-plus me-1"></i> Tambah user
-            </a>
+            @can('FormMasterUser', 'menambah')
+                <a href="{{ route('users.create') }}" class="btn btn-sm btn-primary ms-auto">
+                    <i class="bi bi-person-plus me-1"></i> Tambah user
+                </a>
+            @endcan
         </div>
         <div class="card-body table-responsive p-0">
             <table class="table table-striped align-middle mb-0">
@@ -29,14 +31,14 @@
                             <td>{{ $user->email }}</td>
                             <td>{{ $user->role ?? '-' }}</td>
                             <td>
-                                <span class="badge text-bg-{{ $user->is_active ? 'success' : 'secondary' }}">
-                                    {{ $user->is_active ? 'Aktif' : 'Nonaktif' }}
+                                <span class="badge text-bg-{{ $user->isActiveNow() ? 'success' : 'secondary' }}">
+                                    {{ ! $user->is_active ? 'Nonaktif' : ($user->isWithinPeriod() ? 'Aktif' : 'Di luar masa aktif') }}
                                 </span>
                             </td>
                             <td class="text-end text-nowrap">
                                 @if (auth()->user()->canManage($user))
-                                    <a href="{{ route('users.edit', $user) }}" class="btn btn-sm btn-outline-primary">Ubah</a>
-                                    @if (! $user->is(auth()->user()))
+                                    <a href="{{ route('users.edit', $user) }}" class="btn btn-sm btn-outline-primary">{{ auth()->user()->can('FormMasterUser', 'memperbaharui') ? 'Ubah' : 'Lihat' }}</a>
+                                    @if (! $user->is(auth()->user()) && auth()->user()->can('FormMasterUser', 'memperbaharui'))
                                         <form action="{{ route('users.status', $user) }}" method="post" class="d-inline"
                                               data-confirm="{{ ($user->is_active ? 'Nonaktifkan' : 'Aktifkan').' user '.$user->name.'?' }}"
                                               onsubmit="return confirm(this.dataset.confirm)">

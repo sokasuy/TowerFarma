@@ -16,12 +16,12 @@ class EnsureUserIsActive
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user() && ! $request->user()->is_active) {
+        if ($request->user() && ! $request->user()->isActiveNow()) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->with('status', 'Akun Anda sudah dinonaktifkan.');
+            return redirect()->route('login')->with('status', 'Akun Anda tidak aktif.');
         }
 
         return $next($request);

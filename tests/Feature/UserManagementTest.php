@@ -40,6 +40,7 @@ class UserManagementTest extends TestCase
                 'name' => 'Budi',
                 'email' => 'Budi@Example.com',
                 'role' => 'kasir',
+                'startdate' => User::today(),
                 'password' => 'password-baru',
                 'password_confirmation' => 'password-baru',
             ])
@@ -58,7 +59,7 @@ class UserManagementTest extends TestCase
         $target = User::factory()->create();
 
         $this->actingAs($admin)
-            ->put(route('users.update', $target), ['name' => 'A', 'email' => $target->email, 'role' => 'superuser'])
+            ->put(route('users.update', $target), ['name' => 'A', 'email' => $target->email, 'startdate' => '2000-01-01', 'role' => 'superuser'])
             ->assertSessionHasErrors('role');
 
         $this->assertNull($target->refresh()->role);
@@ -103,7 +104,7 @@ class UserManagementTest extends TestCase
         $target = User::factory()->create();
         $this->actingAs(User::factory()->admin()->create());
 
-        $this->put(route('users.update', $target), ['name' => 'A', 'email' => $target->email, 'role' => 'admin'])
+        $this->put(route('users.update', $target), ['name' => 'A', 'email' => $target->email, 'startdate' => '2000-01-01', 'role' => 'admin'])
             ->assertSessionHasErrors('role');
 
         $this->assertNull($target->refresh()->role);
@@ -115,7 +116,7 @@ class UserManagementTest extends TestCase
         $this->actingAs($admin);
 
         $this->get(route('users.edit', $admin))->assertOk()->assertSee('value="admin" selected', false);
-        $this->put(route('users.update', $admin), ['name' => 'Baru', 'email' => $admin->email, 'role' => 'admin'])
+        $this->put(route('users.update', $admin), ['name' => 'Baru', 'email' => $admin->email, 'startdate' => '2000-01-01', 'role' => 'admin'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('admin', $admin->refresh()->role);
@@ -140,7 +141,7 @@ class UserManagementTest extends TestCase
         $superuser = User::factory()->superuser()->create();
         $this->actingAs($superuser);
 
-        $this->put(route('users.update', $superuser), ['name' => 'A', 'email' => $superuser->email, 'role' => 'admin'])
+        $this->put(route('users.update', $superuser), ['name' => 'A', 'email' => $superuser->email, 'startdate' => '2000-01-01', 'role' => 'admin'])
             ->assertSessionHasErrors('role');
         $this->delete(route('profile.destroy'), ['password' => 'password'])->assertSessionHasErrors('password');
 

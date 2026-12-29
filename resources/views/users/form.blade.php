@@ -1,4 +1,5 @@
-@extends('layouts.app', ['title' => $user ? 'Ubah user' : 'Tambah user'])
+@php($readonly = $user && ! auth()->user()->can('FormMasterUser', 'memperbaharui'))
+@extends('layouts.app', ['title' => $readonly ? 'Lihat user' : ($user ? 'Ubah user' : 'Tambah user')])
 
 @section('body')
     <div class="row">
@@ -10,6 +11,7 @@
                         @method('PUT')
                     @endif
 
+                    <fieldset @disabled($readonly)>
                     <x-field name="name" label="Nama" :value="$user?->name" required />
                     <x-field name="email" label="Email" type="email" :value="$user?->email" required autocomplete="off" />
 
@@ -24,18 +26,25 @@
                         <div class="invalid-feedback">{{ $errors->first('role') }}</div>
                     </div>
 
+                    <x-field name="startdate" label="Tanggal mulai" type="date" :value="$user?->startdate?->format('Y-m-d') ?? \App\Models\User::today()" :min="$user ? null : \App\Models\User::today()" required />
+                    <x-field name="enddate" label="Tanggal selesai (kosong = tanpa batas)" type="date" :value="$user?->enddate?->format('Y-m-d')" />
+
                     @unless ($user)
                         <x-field name="password" label="Password" type="password" required autocomplete="new-password" />
                         <x-field name="password_confirmation" label="Ulangi password" type="password" required autocomplete="new-password" />
                     @endunless
 
-                    <button type="submit" class="btn btn-primary">Simpan</button>
-                    <a href="{{ route('users.index') }}" class="btn btn-outline-secondary">Batal</a>
+                    </fieldset>
+
+                    @unless ($readonly)
+                        <button type="submit" class="btn btn-primary">Simpan</button>
+                    @endunless
+                    <a href="{{ route('users.index') }}" class="btn btn-outline-secondary">{{ $readonly ? 'Kembali' : 'Batal' }}</a>
                 </form>
             </div>
         </div>
 
-        @if ($user)
+        @if ($user && ! $readonly)
             <div class="col-lg-6">
                 <div class="card card-warning card-outline mb-4">
                     <div class="card-header"><h3 class="card-title">Ganti password</h3></div>

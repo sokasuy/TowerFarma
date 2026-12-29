@@ -14,13 +14,15 @@ use Illuminate\Validation\Rule;
 class EmployeeRequest extends FormRequest
 {
     /**
-     * Semua isian msemployee disimpan dalam huruf besar.
+     * Isian bebas disimpan dalam huruf besar. Pilihan dropdown dari tabel lain mengikuti sumbernya.
      */
     protected function prepareForValidation(): void
     {
         $uppercased = [];
 
-        foreach (array_keys($this->rules()) as $field) {
+        $fromTables = ['jeniskelamin', 'status', 'agama', 'goldarah', 'kodecabang'];
+
+        foreach (array_diff(array_keys($this->rules()), $fromTables) as $field) {
             $value = $this->input($field);
 
             if (is_string($value)) {
@@ -70,7 +72,7 @@ class EmployeeRequest extends FormRequest
                 'exclude_unless:statusbekerja,RESIGN', 'nullable', 'date_format:Y-m-d', 'after_or_equal:tanggalmasuk',
             ],
             'periodepenggajian' => ['required', Rule::in(Employee::PAYROLL_PERIODS)],
-            'kodecabang' => ['nullable', 'string', Rule::exists(Branch::class, 'kodecabang')],
+            'kodecabang' => ['nullable', 'string', Rule::in(array_keys(Branch::choices($this->route('employee')?->kodecabang)))],
         ];
     }
 
@@ -110,7 +112,7 @@ class EmployeeRequest extends FormRequest
         $data['tanggalberhentibekerja'] = is_string($lastWorkingDate)
             ? CarbonImmutable::parse($lastWorkingDate)->addDay()->toDateString()
             : null;
-        $data['userid'] = Str::upper(Str::substr($this->user()->name, 0, 25));
+        $data['userid'] = $this->user()->auditName();
 
         return $data;
     }

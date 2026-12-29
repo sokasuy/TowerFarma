@@ -11,6 +11,12 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Database PostgreSQL `is_towerfarma`, dipakai bersama aplikasi desktop.
 - Manajemen user dan role dari web.
 - Form karyawan (`msemployee`): daftar, tambah, dan ubah.
+- Form Master General (`msgeneral`): daftar, tambah, dan ubah; kategori terkunci hanya bisa dibaca.
+- Form Master Cabang (`msbranch`), Master Role Right (`msroleright`), dan Master Form List (`msformlist`): daftar, tambah, dan ubah.
+- Akses setiap form mengikuti Master Role Right sesuai role user yang login; `superuser` selalu punya semua hak.
+- Reset password lewat email hanya untuk superuser.
+- User dan cabang punya masa aktif (`startdate`, `enddate`). User di luar masa aktif tidak bisa login.
+- Isian bebas boleh otomatis huruf besar. `userid` dan pilihan dropdown dari tabel lain mengikuti huruf besar kecil sumbernya.
 
 ## Timeline
 
@@ -130,6 +136,45 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Migrasi `msemployee`, `msgeneral`, dan `msbranch` hanya untuk test dan instalasi kosong.
 - File `public/hot` sisa dev server yang sudah mati dihapus karena membuat halaman tampil tanpa CSS.
 
+### 29 Desember 2026
+
+### 18.07: form Master General dan aturan huruf besar (belum di-commit)
+
+**Ditambahkan**
+
+- Menu **Master Data > Master General** untuk `superuser` dan `admin`: daftar, filter kategori, pencarian, tambah, dan ubah. Tidak ada hapus.
+- Pilihan kategori diambil dari `msgeneralcategorylist`. Kategori terkunci tidak bisa ditambah atau diubah (dicegah juga di server).
+- Kode dan keterangan disimpan dalam huruf besar. Keterangan tidak boleh ganda dalam satu kategori.
+
+**Diubah**
+
+- Form karyawan: jenis kelamin, status, agama, golongan darah, cabang, dan `userid` tidak lagi dipaksa huruf besar.
+- Aturan huruf besar ini ditambahkan ke `CLAUDE.md`.
+- Migrasi untuk test dan instalasi kosong dilengkapi: kolom `msgeneral` menyamai database asli, ditambah tabel `msgeneralcategorylist`.
+
+### 19.25: Master Cabang, Master Role Right, Master Form List, dan masa aktif user (belum di-commit)
+
+**Ditambahkan**
+
+- **Master Data > Master Cabang**: kode dan nama cabang tidak boleh kembar (tanpa membedakan huruf besar kecil); kode tidak bisa diubah. Kota dan provinsi dari `msgeneral`. Isian area tidak ditampilkan dan nilainya tidak diubah. Telepon harus nomor Indonesia (rumah atau seluler). Tanggal mulai wajib dan minimal hari ini (WIB); tanggal selesai boleh kosong. Saat mengubah data, tanggal mulai lama boleh tetap.
+- **Administrasi > Master Role Right**: hak melihat, menambah, memperbaharui, menghapus, dan mencetak per role dan form. Mencentang hak apa pun ikut mengaktifkan "melihat". Selain superuser tidak bisa mengatur hak `admin`, `superuser`, atau rolenya sendiri.
+- **Administrasi > Master Form List**: nama form diawali `Form`, tidak boleh kembar, dan tidak bisa diubah. Nama form baru baru membatasi akses setelah halaman web-nya memakai nama itu.
+- Master User: isian tanggal mulai dan tanggal selesai.
+
+**Diubah**
+
+- Semua form (Karyawan, Master General, Pengguna, Role, dan tiga form baru) memakai hak dari `msroleright`, menggantikan aturan lama "hanya admin dan superuser". Tanpa hak "memperbaharui", halaman ubah hanya bisa dibaca.
+- Selain superuser tidak bisa mengubah role akunnya sendiri.
+- User tidak bisa mengatur masa aktif akunnya sendiri sehingga tidak mencakup hari ini; superuser aktif terakhir tidak bisa diberi tanggal selesai.
+- Form karyawan hanya menawarkan cabang yang masih aktif (ditambah cabang yang sedang dipakai).
+- Aturan hak akses untuk form baru ditambahkan ke `CLAUDE.md`.
+
+### 20.18 WIB: superuser terakhir dan reset password (belum di-commit)
+
+- Harus selalu ada superuser tanpa tanggal selesai. Superuser terakhir tidak bisa diberi tanggal selesai, diturunkan, dinonaktifkan, atau dihapus, juga oleh superuser lain yang punya tanggal selesai.
+- Reset password lewat email hanya untuk superuser aktif. Token lama tidak bisa dipakai jika role atau masa aktif sudah berubah.
+- Email baru benar-benar terkirim setelah SMTP diisi di `.env` (sekarang `MAIL_MAILER=log`).
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -140,11 +185,18 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - Satu catatan migrasi bawaan paket AdminLTE tercatat di tabel `migrations` tanpa mengubah tabel lain.
 - Tabel `msrole` tidak diubah saat pengerjaan. Role yang ditambahkan dari web akan masuk ke tabel ini.
 - Migrasi tabel karyawan tercatat di tabel `migrations`; `msemployee`, `msgeneral`, dan `msbranch` tidak diubah.
+- Tidak ada perubahan struktur pada 29 Desember. Form Master General menulis data ke `msgeneral`; `msgeneralcategorylist` hanya dibaca.
+- `userid` lama yang sudah huruf besar tidak diubah.
+- Migrasi `create_form_right_tables` dan `register_web_forms` dijalankan. Tidak ada perubahan struktur (tabel dan kolom sudah ada). Ditambahkan 7 baris ke `msformlist` dan 5 baris hak role `admin` ke `msroleright` (Karyawan, General, Cabang, User, Role: melihat, menambah, memperbaharui).
 - Tabel `msuser` tidak ditulis. Di tengah pengerjaan muncul kolom `remember_token` dan `two_factor_*` pada tabel ini. Kolom itu tidak ditambahkan lewat pengerjaan ini, asalnya belum diketahui, dan isinya kosong saat diperiksa.
 
 ## Hal yang masih terbuka
 
-- `MAIL_MAILER=log`, jadi email reset password belum terkirim sungguhan.
+- `MAIL_MAILER=log`, jadi email reset password belum terkirim sungguhan; SMTP perlu diisi di `.env`.
 - Sebagian pesan bawaan Laravel masih berbahasa Inggris.
-- Admin masih bisa menurunkan role miliknya sendiri.
+- Hak "menghapus" dan "mencetak" sudah tersimpan, tetapi belum ada tombol hapus atau cetak di web.
+- Role `admin` belum diberi hak Master Role Right dan Master Form List.
+- Kategori `provinsi` di `msgeneral` belum ada isinya.
 - Tabel `passkeys` masih ada walaupun fiturnya sudah dihapus.
+- Data karyawan menyimpan teks keterangan dari `msgeneral`. Jika keterangan (misalnya agama) diganti namanya, data karyawan lama tidak ikut berubah dan harus dipilih ulang saat diubah.
+- Kolom `msgeneral.faktorqty` belum ada di form Master General.

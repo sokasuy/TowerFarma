@@ -13,19 +13,43 @@ return new class extends Migration
     {
         if (! Schema::hasTable('msgeneral')) {
             Schema::create('msgeneral', function (Blueprint $table) {
-                $table->integer('rid')->nullable();
+                $table->increments('rid');
                 $table->string('kategori', 50);
                 $table->string('kode', 100)->nullable();
                 $table->string('keterangan', 255);
-                $table->primary(['kategori', 'keterangan']);
+                $table->smallInteger('faktorqty')->nullable();
+                $table->timestamp('created_at')->useCurrent();
+                $table->timestamp('updated_at')->nullable();
+                $table->string('userid', 25)->nullable();
+                $table->unique(['kategori', 'keterangan']);
+            });
+        }
+
+        if (! Schema::hasTable('msgeneralcategorylist')) {
+            Schema::create('msgeneralcategorylist', function (Blueprint $table) {
+                $table->integer('rid')->nullable();
+                $table->string('kategori', 50)->primary();
+                $table->boolean('locked')->nullable()->default(false);
             });
         }
 
         if (! Schema::hasTable('msbranch')) {
             Schema::create('msbranch', function (Blueprint $table) {
-                $table->integer('rid')->nullable();
-                $table->string('kodecabang', 50)->primary();
-                $table->string('namacabang', 200);
+                $table->increments('rid');
+                $table->string('kodecabang', 50)->unique();
+                $table->string('namacabang', 255);
+                $table->string('area', 150)->nullable();
+                $table->string('kota', 150)->nullable();
+                $table->string('provinsi', 150)->nullable();
+                $table->string('alamat', 255)->nullable();
+                $table->string('contactperson', 150)->nullable();
+                $table->string('telepon', 150)->nullable();
+                $table->string('email', 150)->nullable();
+                $table->timestamp('created_at')->useCurrent();
+                $table->timestamp('updated_at')->nullable();
+                $table->string('userid', 25);
+                $table->date('startdate');
+                $table->date('enddate')->nullable();
             });
         }
 

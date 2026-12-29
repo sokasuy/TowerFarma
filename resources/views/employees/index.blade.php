@@ -7,9 +7,11 @@
                 <input type="search" name="search" value="{{ $search }}" placeholder="Cari IDK, nama, atau NIK" class="form-control form-control-sm">
                 <button type="submit" class="btn btn-sm btn-outline-secondary">Cari</button>
             </form>
-            <a href="{{ route('employees.create') }}" class="btn btn-sm btn-primary ms-auto">
-                <i class="bi bi-person-plus me-1"></i> Tambah karyawan
-            </a>
+            @can('FormMasterKaryawan', 'menambah')
+                <a href="{{ route('employees.create') }}" class="btn btn-sm btn-primary ms-auto">
+                    <i class="bi bi-person-plus me-1"></i> Tambah karyawan
+                </a>
+            @endcan
         </div>
         <div class="card-body table-responsive p-0">
             <table class="table table-striped align-middle mb-0">
@@ -36,7 +38,7 @@
                                 </span>
                             </td>
                             <td class="text-end">
-                                <a href="{{ route('employees.edit', $employee) }}" class="btn btn-sm btn-outline-primary">Ubah</a>
+                                <a href="{{ route('employees.edit', $employee) }}" class="btn btn-sm btn-outline-primary">{{ auth()->user()->can('FormMasterKaryawan', 'memperbaharui') ? 'Ubah' : 'Lihat' }}</a>
                             </td>
                         </tr>
                     @empty

@@ -1,4 +1,7 @@
-@extends('layouts.app', ['title' => $employee ? 'Ubah karyawan' : 'Tambah karyawan'])
+@php
+    $readonly = $employee && ! auth()->user()->can('FormMasterKaryawan', 'memperbaharui');
+@endphp
+@extends('layouts.app', ['title' => $readonly ? 'Lihat karyawan' : ($employee ? 'Ubah karyawan' : 'Tambah karyawan')])
 
 @php
     $date = fn (string $field) => $employee?->{$field}?->format('Y-m-d');
@@ -18,6 +21,8 @@
         @if ($employee)
             @method('PUT')
         @endif
+
+        <fieldset @disabled($readonly)>
 
         <div class="card mb-4">
             <div class="card-header"><h3 class="card-title">Identitas</h3></div>
@@ -64,7 +69,7 @@
             <div class="card-body row">
                 <div class="col-md-4"><x-field name="tanggalmasuk" label="Tanggal masuk" type="date" :value="$date('tanggalmasuk')" required /></div>
                 <div class="col-md-4"><x-field name="kodeposisi" label="Kode posisi" :value="$employee?->kodeposisi" maxlength="100" /></div>
-                <div class="col-md-4"><x-select name="kodecabang" label="Cabang" :options="$branches->all()" :value="$employee?->kodecabang" /></div>
+                <div class="col-md-4"><x-select name="kodecabang" label="Cabang" :options="$branches" :value="$employee?->kodecabang" /></div>
                 <div class="col-md-4"><x-select name="periodepenggajian" label="Periode penggajian" :options="\App\Models\Employee::PAYROLL_PERIODS" :value="$employee?->periodepenggajian" required /></div>
                 <div class="col-md-4"><x-select name="statusbekerja" label="Status bekerja" :options="\App\Models\Employee::WORK_STATUSES" :value="$employee?->statusbekerja ?? 'AKTIF'" required /></div>
                 <div class="col-md-4" data-show-if="resign"><x-field name="tanggalterakhirbekerja" label="Tanggal terakhir bekerja" type="date" :value="$date('tanggalterakhirbekerja')" /></div>
@@ -106,15 +111,18 @@
             </div>
         </div>
 
-        <button type="submit" class="btn btn-primary mb-4">Simpan</button>
-        <a href="{{ route('employees.index') }}" class="btn btn-outline-secondary mb-4">Batal</a>
+        </fieldset>
+
+        @unless ($readonly)
+            <button type="submit" class="btn btn-primary mb-4">Simpan</button>
+        @endunless
+        <a href="{{ route('employees.index') }}" class="btn btn-outline-secondary mb-4">{{ $readonly ? 'Kembali' : 'Batal' }}</a>
     </form>
 @endsection
 
 @push('css')
     <style>
         #employee-form input:not([type="date"]):not(:placeholder-shown) { text-transform: uppercase; }
-        #employee-form select { text-transform: uppercase; }
     </style>
 @endpush
 

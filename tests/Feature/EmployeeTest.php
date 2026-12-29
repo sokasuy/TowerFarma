@@ -25,9 +25,10 @@ class EmployeeTest extends TestCase
             ['kategori' => 'jenis kelamin', 'kode' => 'L', 'keterangan' => 'KODE SALAH'],
             ['kategori' => 'status', 'kode' => null, 'keterangan' => 'LAJANG'],
             ['kategori' => 'agama', 'kode' => null, 'keterangan' => 'ISLAM'],
+            ['kategori' => 'agama', 'kode' => null, 'keterangan' => 'Kristen'],
             ['kategori' => 'gol darah', 'kode' => null, 'keterangan' => 'AB+'],
         ]);
-        DB::table('msbranch')->insert(['kodecabang' => 'MAIN', 'namacabang' => 'UTAMA']);
+        DB::table('msbranch')->insert(['kodecabang' => 'MAIN', 'namacabang' => 'UTAMA', 'startdate' => '2000-01-01', 'userid' => 'Sari']);
     }
 
     public function test_only_superusers_and_admins_can_access_employees(): void
@@ -94,23 +95,21 @@ class EmployeeTest extends TestCase
         $this->assertDatabaseHas('msemployee', ['idk' => 'M2603050001', 'nohp' => '+6281234567890']);
     }
 
-    public function test_text_is_stored_in_capitals(): void
+    public function test_only_free_text_is_stored_in_capitals(): void
     {
         $this->actingAs(User::factory()->admin()->create(['name' => 'Sari']))
             ->post(route('employees.store'), $this->form([
                 'nama' => 'budi santoso',
-                'jeniskelamin' => 'pria',
                 'email' => 'Budi@Example.com',
-                'status' => 'lajang',
+                'agama' => 'Kristen',
             ]))
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('msemployee', [
             'nama' => 'BUDI SANTOSO',
-            'jeniskelamin' => 'PRIA',
             'email' => 'BUDI@EXAMPLE.COM',
-            'status' => 'LAJANG',
-            'userid' => 'SARI',
+            'agama' => 'Kristen',
+            'userid' => 'Sari',
             'npwp' => null,
         ]);
     }

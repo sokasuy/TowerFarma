@@ -76,7 +76,7 @@ class EmployeeController extends Controller
             'maritalStatuses' => General::options(General::MARITAL_STATUS),
             'religions' => General::options(General::RELIGION),
             'bloodTypes' => General::options(General::BLOOD_TYPE),
-            'branches' => Branch::query()->orderBy('kodecabang')->pluck('namacabang', 'kodecabang'),
+            'branches' => Branch::choices($employee?->kodecabang),
         ]);
     }
 }

@@ -2,15 +2,18 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Tabel msgeneral (daftar pilihan) milik aplikasi desktop; hanya dibaca.
+ * Tabel msgeneral (daftar pilihan) dipakai bersama aplikasi desktop. rid dan created_at diisi database.
  *
+ * @property int $rid
  * @property string $kategori
  * @property string|null $kode
  * @property string $keterangan
  */
+#[Fillable(['kategori', 'kode', 'keterangan', 'updated_at', 'userid'])]
 class General extends Model
 {
     public const GENDER = 'jenis kelamin';
@@ -21,7 +24,13 @@ class General extends Model
 
     public const BLOOD_TYPE = 'gol darah';
 
+    public const CITY = 'kota';
+
+    public const PROVINCE = 'provinsi';
+
     protected $table = 'msgeneral';
+
+    protected $primaryKey = 'rid';
 
     public $timestamps = false;
 

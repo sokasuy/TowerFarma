@@ -33,10 +33,10 @@ class AppServiceProvider extends ServiceProvider
         // jadi terjemahan kita didaftarkan sesudahnya.
         Lang::addPath(lang_path('overrides'));
 
-        Gate::define('manage-users', fn (User $user): bool => $user->canManageUsers());
-
-        // Data karyawan memuat NIK dan NPWP, jadi aksesnya sama dengan manajemen user.
-        Gate::define('manage-employees', fn (User $user): bool => $user->canManageUsers());
+        // Ability berawalan "Form" adalah nama form di msformlist, mis. @can('FormMasterCabang', 'menambah').
+        Gate::before(fn (User $user, string $ability, array $arguments): ?bool => str_starts_with($ability, 'Form')
+            ? $user->hasRight($ability, $arguments[0] ?? 'melihat')
+            : null);
 
         $this->configureDefaults();
     }

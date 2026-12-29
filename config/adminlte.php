@@ -260,11 +260,16 @@ return [
 
     'menu' => [
         ['text' => 'Dashboard', 'url' => 'dashboard', 'icon' => 'bi bi-speedometer2'],
-        ['header' => 'MASTER DATA', 'can' => 'manage-employees'],
-        ['text' => 'Karyawan', 'url' => 'employees', 'icon' => 'bi bi-person-vcard', 'can' => 'manage-employees', 'active' => ['employees*']],
-        ['header' => 'ADMINISTRASI', 'can' => 'manage-users'],
-        ['text' => 'Pengguna', 'url' => 'users', 'icon' => 'bi bi-people', 'can' => 'manage-users', 'active' => ['users*']],
-        ['text' => 'Role', 'url' => 'roles', 'icon' => 'bi bi-shield-lock', 'can' => 'manage-users'],
+        // 'can' berisi nama form di msformlist; header tampil jika salah satu formnya boleh dilihat.
+        ['header' => 'MASTER DATA', 'can' => ['FormMasterKaryawan', 'FormMasterGeneral', 'FormMasterCabang']],
+        ['text' => 'Karyawan', 'url' => 'employees', 'icon' => 'bi bi-person-vcard', 'can' => 'FormMasterKaryawan', 'active' => ['employees*']],
+        ['text' => 'Master General', 'url' => 'master-general', 'icon' => 'bi bi-list-ul', 'can' => 'FormMasterGeneral', 'active' => ['master-general*']],
+        ['text' => 'Master Cabang', 'url' => 'master-cabang', 'icon' => 'bi bi-shop', 'can' => 'FormMasterCabang', 'active' => ['master-cabang*']],
+        ['header' => 'ADMINISTRASI', 'can' => ['FormMasterUser', 'FormMasterRole', 'FormMasterRoleRight', 'FormMasterFormList']],
+        ['text' => 'Pengguna', 'url' => 'users', 'icon' => 'bi bi-people', 'can' => 'FormMasterUser', 'active' => ['users*']],
+        ['text' => 'Role', 'url' => 'roles', 'icon' => 'bi bi-shield-lock', 'can' => 'FormMasterRole'],
+        ['text' => 'Master Role Right', 'url' => 'master-role-right', 'icon' => 'bi bi-person-lock', 'can' => 'FormMasterRoleRight', 'active' => ['master-role-right*']],
+        ['text' => 'Master Form List', 'url' => 'master-form-list', 'icon' => 'bi bi-window-stack', 'can' => 'FormMasterFormList', 'active' => ['master-form-list*']],
         ['header' => 'AKUN'],
         ['text' => 'Profil', 'url' => 'settings/profile', 'icon' => 'bi bi-person'],
         ['text' => 'Keamanan', 'url' => 'settings/security', 'icon' => 'bi bi-key'],

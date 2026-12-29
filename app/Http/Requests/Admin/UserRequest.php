@@ -11,6 +11,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UserRequest extends FormRequest
 {
@@ -44,6 +45,7 @@ class UserRequest extends FormRequest
         $user = $this->route('user');
 
         return [
+            ...User::periodRules($user, $this->input('startdate')),
             ...$this->profileRules($user?->id),
             ...($user === null ? ['password' => $this->passwordRules()] : []),
             'role' => [
@@ -57,5 +59,37 @@ class UserRequest extends FormRequest
                 },
             ],
         ];
+    }
+
+    /**
+     * Cegah user mengunci dirinya sendiri, superuser terakhir, atau mengganti rolenya sendiri.
+     *
+     * @return list<Closure>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            $target = $this->route('user');
+
+            if (! $target instanceof User || $validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $period = (new User)->forceFill($this->safe()->only(['startdate', 'enddate']));
+
+            if ($this->user()->is($target)) {
+                if (! $period->isWithinPeriod()) {
+                    $validator->errors()->add('enddate', 'Masa aktif akun Anda sendiri harus mencakup hari ini.');
+                }
+
+                if (! $this->user()->isSuperuser() && $this->input('role') !== $target->role) {
+                    $validator->errors()->add('role', 'Anda tidak bisa mengubah role akun sendiri.');
+                }
+            }
+
+            if ($target->isLastPermanentSuperuser() && ($period->enddate !== null || ! $period->isWithinPeriod())) {
+                $validator->errors()->add('enddate', 'Superuser terakhir harus tetap aktif tanpa tanggal selesai.');
+            }
+        }];
     }
 }

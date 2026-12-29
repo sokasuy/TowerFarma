@@ -5,7 +5,9 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
 
@@ -31,7 +33,7 @@ class PasswordResetTest extends TestCase
     {
         Notification::fake();
 
-        $user = User::factory()->create();
+        $user = User::factory()->superuser()->create();
 
         $this->post(route('password.email'), ['email' => $user->email]);
 
@@ -42,7 +44,7 @@ class PasswordResetTest extends TestCase
     {
         Notification::fake();
 
-        $user = User::factory()->create();
+        $user = User::factory()->superuser()->create();
 
         $this->post(route('password.email'), ['email' => $user->email]);
 
@@ -59,7 +61,7 @@ class PasswordResetTest extends TestCase
     {
         Notification::fake();
 
-        $user = User::factory()->create();
+        $user = User::factory()->superuser()->create();
 
         $this->post(route('password.email'), ['email' => $user->email]);
 
@@ -81,7 +83,7 @@ class PasswordResetTest extends TestCase
 
     public function test_password_cannot_be_reset_with_invalid_token(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->superuser()->create();
 
         $response = $this->post(route('password.update'), [
             'token' => 'invalid-token',
@@ -91,5 +93,31 @@ class PasswordResetTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('email');
+    }
+
+    public function test_only_superusers_receive_a_reset_link(): void
+    {
+        Notification::fake();
+
+        $this->post(route('password.email'), ['email' => User::factory()->admin()->create()->email]);
+        $this->post(route('password.email'), ['email' => User::factory()->superuser()->create(['enddate' => '2000-01-01'])->email]);
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_a_token_is_useless_once_the_user_is_no_longer_a_superuser(): void
+    {
+        $user = User::factory()->superuser()->create();
+        $token = Password::createToken($user);
+        $user->forceFill(['role' => 'admin'])->save();
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'password-baru-123',
+            'password_confirmation' => 'password-baru-123',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertTrue(Hash::check('password', $user->refresh()->password));
     }
 }

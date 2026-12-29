@@ -40,8 +40,8 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        if ($user->isLastActiveSuperuser()) {
-            throw ValidationException::withMessages(['password' => 'Superuser aktif terakhir tidak bisa dihapus.']);
+        if ($user->isLastPermanentSuperuser()) {
+            throw ValidationException::withMessages(['password' => 'Superuser terakhir tidak bisa dihapus.']);
         }
 
         Auth::logout();

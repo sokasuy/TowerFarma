@@ -46,7 +46,7 @@ class UserController extends Controller
 
     public function store(UserRequest $request): RedirectResponse
     {
-        $user = new User($request->safe()->only(['name', 'email', 'password']));
+        $user = new User($request->safe()->only(['name', 'email', 'password', 'startdate', 'enddate']));
         $user->role = $request->validated('role');
         $user->email_verified_at = now();
         $user->save();
@@ -66,11 +66,12 @@ class UserController extends Controller
 
     public function update(UserRequest $request, User $user): RedirectResponse
     {
-        if ($user->isLastActiveSuperuser() && $request->validated('role') !== Role::SUPERUSER) {
-            throw ValidationException::withMessages(['role' => 'Superuser aktif terakhir tidak bisa diturunkan.']);
+        if ($user->isLastPermanentSuperuser() && $request->validated('role') !== Role::SUPERUSER) {
+            throw ValidationException::withMessages(['role' => 'Superuser terakhir tidak bisa diturunkan.']);
         }
 
-        $user->fill($request->safe()->only(['name', 'email']));
+        $user->fill($request->safe()->only(['name', 'email', 'startdate']));
+        $user->enddate = $request->validated('enddate');
         $user->role = $request->validated('role');
         $user->save();
 
@@ -97,8 +98,8 @@ class UserController extends Controller
 
         $active = $request->validate(['is_active' => ['required', 'boolean']])['is_active'];
 
-        // Superuser terakhir pasti diri sendiri, karena hanya superuser yang bisa mengelola superuser.
         abort_if(! $active && $user->is($request->user()), 403, 'Anda tidak bisa menonaktifkan akun sendiri.');
+        abort_if(! $active && $user->isLastPermanentSuperuser(), 403, 'Superuser terakhir tidak bisa dinonaktifkan.');
 
         $user->is_active = (bool) $active;
         $this->revokeAccess($request, $user);

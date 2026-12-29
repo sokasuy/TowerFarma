@@ -43,7 +43,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::authenticateUsing(function (Request $request): ?User {
             $user = User::where('email', $request->string('email')->lower()->toString())->first();
 
-            return $user && $user->is_active && Hash::check($request->string('password')->toString(), $user->password)
+            return $user && $user->isActiveNow() && Hash::check($request->string('password')->toString(), $user->password)
                 ? $user
                 : null;
         });
