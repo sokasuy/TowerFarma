@@ -15,6 +15,8 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Form Master Cabang (`msbranch`), Master Role Right (`msroleright`), dan Master Form List (`msformlist`): daftar, tambah, dan ubah.
 - Form Master COA (`mscoa`) di menu Akunting > Master: daftar, tambah, dan ubah.
 - Form Master Item (`msitem`, `msitemunit`, `msconversionunit`) di menu Inventory > Master: daftar, tambah, dan ubah, dengan multi satuan dan konversi.
+- Form Master Gudang (`mswarehouse`) di menu Inventory > Master: daftar, tambah, dan ubah.
+- Form Master Supplier (`mssupplier`) di menu Pembelian > Master: daftar, tambah, dan ubah.
 - Akses setiap form mengikuti Master Role Right sesuai role user yang login; `superuser` selalu punya semua hak.
 - Reset password lewat email hanya untuk superuser.
 - Menu sidebar dikelompokkan dalam dropdown; web memakai ikon Apotek Tower Farma.
@@ -243,6 +245,25 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 
 - Grup menu baru Inventory > Master > Master Item. Master Item dipindahkan dari Master Data.
 
+### 12.55 WIB: Master Gudang (belum di-commit)
+
+- Form baru Master Gudang (`/master-gudang`, form `FormMasterGudang`) di menu Inventory > Master: daftar, cari, tambah, dan ubah, mengikuti hak di `msroleright`.
+- Kode dan nama gudang isian bebas (huruf besar), tidak boleh kembar di cabang yang sama (huruf besar kecil diabaikan).
+- Cabang dan kode gudang tidak bisa diubah setelah disimpan.
+- `RoleRightTest` memakai nama contoh `FormMasterContoh`.
+
+### 14.03 WIB: Master Supplier (belum di-commit)
+
+- Form baru Master Supplier (`/master-supplier`, form `FormMasterSupplier`): daftar, cari, tambah, dan ubah, mengikuti hak di `msroleright`.
+- Grup menu baru Pembelian > Master > Master Supplier.
+- Kode supplier otomatis dari huruf konsonan dan angka nama tanpa spasi. Saat menambah boleh diubah; sesudah disimpan terkunci.
+- Kode dan nama supplier tidak boleh kembar (huruf besar kecil diabaikan).
+- Kode, nama, alamat, dan contact person disimpan dalam huruf besar; telepon dan email apa adanya.
+
+### 14.20 WIB: kode supplier memuat angka (belum di-commit)
+
+- Kode supplier otomatis kini memuat konsonan dan angka, sama dengan kode item. Panjang maksimal mengikuti kolom, 255 karakter.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -263,6 +284,9 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 
 - 30 Desember: migrasi `add_tgldiscontinue_to_mscoa_table` menambah kolom `tgldiscontinue` (date, boleh kosong) pada `mscoa`. Data lama tidak diubah.
 - 30 Desember: migrasi `move_master_item_form_to_inventory` mengubah `groupmenucode` dan `submenucode` baris `FormMasterItem` di `msformlist` menjadi `mnGroupInventory` dan `mnSubMaster`.
+- 30 Desember: migrasi `create_mswarehouse_table` tidak mengubah apa pun (tabel `mswarehouse` sudah ada). Migrasi `register_master_warehouse_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
+- 30 Desember: migrasi `create_mssupplier_table` tidak mengubah apa pun (tabel `mssupplier` sudah ada). Migrasi `register_master_supplier_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
+- 30 Desember: kolom `mssupplier.kodesupplier` diperlebar menjadi 255 karakter langsung di database (bukan lewat migrasi web).
 
 ## Hal yang masih terbuka
 
@@ -279,3 +303,5 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - Aplikasi desktop belum tentu mengisi `mscoa.tgldiscontinue`.
 - Hak Master COA belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
 - Hak Master Item belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
+- Hak Master Gudang belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
+- Hak Master Supplier belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.

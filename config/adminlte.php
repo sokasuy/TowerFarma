@@ -269,6 +269,12 @@ return [
         ['text' => 'Inventory', 'icon' => 'bi bi-box-seam', 'submenu' => [
             ['text' => 'Master', 'icon' => 'bi bi-folder', 'submenu' => [
                 ['text' => 'Master Item', 'url' => 'master-item', 'icon' => 'bi bi-capsule', 'can' => 'FormMasterItem', 'active' => ['master-item*']],
+                ['text' => 'Master Gudang', 'url' => 'master-gudang', 'icon' => 'bi bi-house-gear', 'can' => 'FormMasterGudang', 'active' => ['master-gudang*']],
+            ]],
+        ]],
+        ['text' => 'Pembelian', 'icon' => 'bi bi-cart3', 'submenu' => [
+            ['text' => 'Master', 'icon' => 'bi bi-folder', 'submenu' => [
+                ['text' => 'Master Supplier', 'url' => 'master-supplier', 'icon' => 'bi bi-truck', 'can' => 'FormMasterSupplier', 'active' => ['master-supplier*']],
             ]],
         ]],
         ['text' => 'Akunting', 'icon' => 'bi bi-calculator', 'submenu' => [

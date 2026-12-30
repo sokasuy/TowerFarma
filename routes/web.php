@@ -10,6 +10,8 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\FormListController;
 use App\Http\Controllers\GeneralController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\WarehouseController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -40,6 +42,8 @@ Route::middleware(['auth'])->group(function () {
         'master-general' => [GeneralController::class, 'generals', 'general', 'FormMasterGeneral'],
         'master-cabang' => [BranchController::class, 'branches', 'branch', 'FormMasterCabang'],
         'master-item' => [ItemController::class, 'items', 'item', 'FormMasterItem'],
+        'master-gudang' => [WarehouseController::class, 'warehouses', 'warehouse', 'FormMasterGudang'],
+        'master-supplier' => [SupplierController::class, 'suppliers', 'supplier', 'FormMasterSupplier'],
         'master-coa' => [CoaController::class, 'coa', 'coa', 'FormMasterCOA'],
         'master-role-right' => [RoleRightController::class, 'role-rights', 'roleRight', 'FormMasterRoleRight'],
         'master-form-list' => [FormListController::class, 'form-lists', 'formList', 'FormMasterFormList'],
