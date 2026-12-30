@@ -17,6 +17,8 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Form Master Item (`msitem`, `msitemunit`, `msconversionunit`) di menu Inventory > Master: daftar, tambah, dan ubah, dengan multi satuan dan konversi.
 - Form Master Gudang (`mswarehouse`) di menu Inventory > Master: daftar, tambah, dan ubah.
 - Form Master Supplier (`mssupplier`) di menu Pembelian > Master: daftar, tambah, dan ubah.
+- Form Master Pabrik (`msmanufacturer`) di menu Pembelian > Master: daftar, tambah, dan ubah.
+- Lampiran file (`attachmentmaster`) di Master Karyawan, Item, Supplier, dan Pabrik.
 - Akses setiap form mengikuti Master Role Right sesuai role user yang login; `superuser` selalu punya semua hak.
 - Reset password lewat email hanya untuk superuser.
 - Menu sidebar dikelompokkan dalam dropdown; web memakai ikon Apotek Tower Farma.
@@ -264,6 +266,30 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 
 - Kode supplier otomatis kini memuat konsonan dan angka, sama dengan kode item. Panjang maksimal mengikuti kolom, 255 karakter.
 
+### 14.21 WIB: Master Pabrik (belum di-commit)
+
+- Form baru Master Pabrik (`/master-pabrik`, form `FormMasterPabrik`) di menu Pembelian > Master: daftar, cari, tambah, dan ubah, mengikuti hak di `msroleright`.
+- Nama pabrik disimpan dalam huruf besar dan tidak boleh kembar.
+- Centang Discontinue mengisi tanggal hari ini (WIB); tanggalnya tetap saat disimpan ulang dan dikosongkan jika centang dilepas.
+
+### 15.11 WIB: lampiran di Master Karyawan, Item, Supplier, dan Pabrik (belum di-commit)
+
+- Tombol Lampiran di daftar dan halaman ubah membuka halaman lampiran per data: unggah banyak file (Office, PDF, gambar, GIF, video), ganti nama dan beri keterangan sebelum diunggah, lihat di pop-up, atau unduh untuk dibuka dengan aplikasi di perangkat.
+- Melihat dan mengunduh butuh hak "melihat"; mengunggah butuh "memperbaharui". Lampiran hanya bisa diakses lewat data pemiliknya.
+- File disimpan di `attachmentmaster/<form>/<kode>` di dalam folder `ATTACHMENT_PATH` (`.env`; kosong = `resources/attachment`). Folder itu tidak ikut git dan diberi `.htaccess` penolak akses langsung.
+- Ganti nama pabrik ikut memindahkan lampirannya.
+- Disk baru `attachment` di `config/filesystems.php`; `vite.config.ts` mengabaikan folder lampiran.
+
+### 15.47 WIB: hapus dan ganti nama lampiran, batas 20 MB (belum di-commit)
+
+- Lampiran tersimpan bisa diganti namanya (ekstensi tetap; hak "memperbaharui") dan dihapus beserta filenya (hak "menghapus").
+- Banyak file bisa diunggah sekaligus, masing-masing paling besar 20 MB.
+- Jika sebagian file ditolak, file yang berhasil langsung tampil di tabel.
+
+### 16.45 WIB: pathtofile lampiran dimulai dari root project (belum di-commit)
+
+- `attachmentmaster.pathtofile` sekarang disimpan mulai dari root TowerFarma (`resources/attachment/...`), bukan path lengkap. Folder lampiran di luar project tetap disimpan lengkap.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -287,12 +313,15 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - 30 Desember: migrasi `create_mswarehouse_table` tidak mengubah apa pun (tabel `mswarehouse` sudah ada). Migrasi `register_master_warehouse_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
 - 30 Desember: migrasi `create_mssupplier_table` tidak mengubah apa pun (tabel `mssupplier` sudah ada). Migrasi `register_master_supplier_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
 - 30 Desember: kolom `mssupplier.kodesupplier` diperlebar menjadi 255 karakter langsung di database (bukan lewat migrasi web).
+- 30 Desember: migrasi `create_msmanufacturer_table` menambah kolom `tgldiscontinue` (date, boleh kosong) pada `msmanufacturer`; data lama tidak diubah. Migrasi `register_master_manufacturer_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
+- 30 Desember: migrasi `create_attachmentmaster_table` tidak mengubah apa pun (tabel `attachmentmaster` sudah ada).
+- 30 Desember: migrasi `make_attachment_paths_relative` mengubah `pathtofile` 6 baris di `attachmentmaster` menjadi path dari root project. File tidak dipindah.
 
 ## Hal yang masih terbuka
 
 - Pengirim `onboarding@resend.dev` hanya bisa mengirim ke email pemilik akun Resend; untuk penerima lain, verifikasi domain di Resend.
 - Sebagian pesan bawaan Laravel masih berbahasa Inggris.
-- Hak "menghapus" dan "mencetak" sudah tersimpan, tetapi belum ada tombol hapus atau cetak di web.
+- Hak "menghapus" baru dipakai untuk lampiran; hak "mencetak" belum dipakai di web.
 - Role `admin` belum diberi hak Master Role Right dan Master Form List.
 - Kategori `provinsi` di `msgeneral` belum ada isinya.
 - Tabel `passkeys` masih ada walaupun fiturnya sudah dihapus.
@@ -305,3 +334,8 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - Hak Master Item belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
 - Hak Master Gudang belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
 - Hak Master Supplier belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
+- Hak Master Pabrik belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
+- Pabrik yang discontinue tidak boleh menjadi pilihan di form transaksi yang akan dibuat.
+- Apache menyajikan seluruh `G:/webserver/www`, sehingga `.env` dan `.git` project bisa diunduh tanpa login. Perlu ditutup di konfigurasi Apache.
+- Hak "menghapus" untuk hapus lampiran belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
+- Aplikasi desktop belum tentu mengisi `msmanufacturer.tgldiscontinue`, dan `trpurchasingdetail` menyimpan nama pabrik, sehingga ganti nama tidak mengubah transaksi lama.

@@ -39,3 +39,6 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+
+# Lampiran master data (diunggah user, jangan di-commit).
+/resources/attachment/

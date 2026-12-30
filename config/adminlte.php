@@ -275,6 +275,7 @@ return [
         ['text' => 'Pembelian', 'icon' => 'bi bi-cart3', 'submenu' => [
             ['text' => 'Master', 'icon' => 'bi bi-folder', 'submenu' => [
                 ['text' => 'Master Supplier', 'url' => 'master-supplier', 'icon' => 'bi bi-truck', 'can' => 'FormMasterSupplier', 'active' => ['master-supplier*']],
+                ['text' => 'Master Pabrik', 'url' => 'master-pabrik', 'icon' => 'bi bi-building', 'can' => 'FormMasterPabrik', 'active' => ['master-pabrik*']],
             ]],
         ]],
         ['text' => 'Akunting', 'icon' => 'bi bi-calculator', 'submenu' => [

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\RoleRightController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CoaController;
 use App\Http\Controllers\DashboardController;
@@ -10,8 +11,10 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\FormListController;
 use App\Http\Controllers\GeneralController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\ManufacturerController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\WarehouseController;
+use App\Models\Attachment;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -44,6 +47,7 @@ Route::middleware(['auth'])->group(function () {
         'master-item' => [ItemController::class, 'items', 'item', 'FormMasterItem'],
         'master-gudang' => [WarehouseController::class, 'warehouses', 'warehouse', 'FormMasterGudang'],
         'master-supplier' => [SupplierController::class, 'suppliers', 'supplier', 'FormMasterSupplier'],
+        'master-pabrik' => [ManufacturerController::class, 'manufacturers', 'manufacturer', 'FormMasterPabrik'],
         'master-coa' => [CoaController::class, 'coa', 'coa', 'FormMasterCOA'],
         'master-role-right' => [RoleRightController::class, 'role-rights', 'roleRight', 'FormMasterRoleRight'],
         'master-form-list' => [FormListController::class, 'form-lists', 'formList', 'FormMasterFormList'],
@@ -55,6 +59,19 @@ Route::middleware(['auth'])->group(function () {
             ->names($name)
             ->except(['show', 'destroy'])
             ->middleware("form:{$form}");
+    }
+
+    // Lampiran (lihat Attachment::OWNERS): unggah dan ganti nama = memperbaharui, hapus = menghapus, lihat dan unduh = melihat.
+    foreach (Attachment::OWNERS as $parameter => [, $url, $name, $form]) {
+        Route::middleware("form:{$form}")->group(function () use ($parameter, $url, $name) {
+            $base = "{$url}/{{$parameter}}/attachments";
+
+            Route::get($base, [AttachmentController::class, 'index'])->name("{$name}.attachments.index");
+            Route::post($base, [AttachmentController::class, 'upload'])->name("{$name}.attachments.upload");
+            Route::get("{$base}/{attachment}", [AttachmentController::class, 'show'])->whereNumber('attachment')->name("{$name}.attachments.show");
+            Route::put("{$base}/{attachment}", [AttachmentController::class, 'update'])->whereNumber('attachment')->name("{$name}.attachments.update");
+            Route::delete("{$base}/{attachment}", [AttachmentController::class, 'destroy'])->whereNumber('attachment')->name("{$name}.attachments.destroy");
+        });
     }
 
     // Nama route menentukan haknya: .create = menambah, .show = melihat.

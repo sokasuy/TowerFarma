@@ -38,6 +38,7 @@
                                 </span>
                             </td>
                             <td class="text-end">
+                                <a href="{{ route('employees.attachments.index', $employee) }}" class="btn btn-sm btn-outline-secondary">Lampiran</a>
                                 <a href="{{ route('employees.edit', $employee) }}" class="btn btn-sm btn-outline-primary">{{ auth()->user()->can('FormMasterKaryawan', 'memperbaharui') ? 'Ubah' : 'Lihat' }}</a>
                             </td>
                         </tr>

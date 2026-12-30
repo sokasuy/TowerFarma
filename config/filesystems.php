@@ -38,6 +38,13 @@ return [
             'report' => false,
         ],
 
+        // Lampiran master data. Sengaja di luar public/ dan hanya disajikan lewat AttachmentController.
+        'attachment' => [
+            'driver' => 'local',
+            'root' => env('ATTACHMENT_PATH') ?: resource_path('attachment'),
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

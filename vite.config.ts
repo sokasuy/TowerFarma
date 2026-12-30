@@ -12,6 +12,7 @@ export default defineConfig({
         watch: {
             ignored: [
                 '**/.agents/**',
+                '**/resources/attachment/**',
                 '**/.claude/**',
                 '**/.cursor/**',
                 '**/.junie/**',

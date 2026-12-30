@@ -111,6 +111,9 @@
             <button type="submit" class="btn btn-primary mb-4">Simpan</button>
         @endunless
         <a href="{{ route('items.index') }}" class="btn btn-outline-secondary mb-4">{{ $readonly ? 'Kembali' : 'Batal' }}</a>
+        @if ($item)
+            <a href="{{ route('items.attachments.index', $item) }}" class="btn btn-outline-secondary mb-4">Lampiran</a>
+        @endif
     </form>
 
     @unless ($item)

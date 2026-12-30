@@ -36,6 +36,7 @@
                             <td>{{ $item->noakunpersediaan }}</td>
                             <td>{{ $item->discontinue ? 'Discontinue '.$item->tgldiscontinue?->format('d-m-Y') : 'Aktif' }}</td>
                             <td class="text-end">
+                                <a href="{{ route('items.attachments.index', $item) }}" class="btn btn-sm btn-outline-secondary">Lampiran</a>
                                 <a href="{{ route('items.edit', $item) }}" class="btn btn-sm btn-outline-primary">{{ auth()->user()->can('FormMasterItem', 'memperbaharui') ? 'Ubah' : 'Lihat' }}</a>
                             </td>
                         </tr>
