@@ -14,7 +14,7 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Form Master General (`msgeneral`): daftar, tambah, dan ubah; kategori terkunci hanya bisa dibaca.
 - Form Master Cabang (`msbranch`), Master Role Right (`msroleright`), dan Master Form List (`msformlist`): daftar, tambah, dan ubah.
 - Form Master COA (`mscoa`) di menu Akunting > Master: daftar, tambah, dan ubah.
-- Form Master Item (`msitem`, `msitemunit`, `msconversionunit`) di menu Master Data: daftar, tambah, dan ubah, dengan multi satuan dan konversi.
+- Form Master Item (`msitem`, `msitemunit`, `msconversionunit`) di menu Inventory > Master: daftar, tambah, dan ubah, dengan multi satuan dan konversi.
 - Akses setiap form mengikuti Master Role Right sesuai role user yang login; `superuser` selalu punya semua hak.
 - Reset password lewat email hanya untuk superuser.
 - Menu sidebar dikelompokkan dalam dropdown; web memakai ikon Apotek Tower Farma.
@@ -239,6 +239,10 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 
 - Saat membuka item yang akun persediaannya sudah discontinue di `mscoa`, muncul peringatan berisi akun dan tanggal discontinue-nya.
 
+### 12.42 WIB: menu Inventory (belum di-commit)
+
+- Grup menu baru Inventory > Master > Master Item. Master Item dipindahkan dari Master Data.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -258,6 +262,7 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - 30 Desember: migrasi `create_item_tables` tidak mengubah apa pun (`msitem`, `msitemunit`, `msconversionunit` sudah ada). Migrasi `register_master_item_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
 
 - 30 Desember: migrasi `add_tgldiscontinue_to_mscoa_table` menambah kolom `tgldiscontinue` (date, boleh kosong) pada `mscoa`. Data lama tidak diubah.
+- 30 Desember: migrasi `move_master_item_form_to_inventory` mengubah `groupmenucode` dan `submenucode` baris `FormMasterItem` di `msformlist` menjadi `mnGroupInventory` dan `mnSubMaster`.
 
 ## Hal yang masih terbuka
 

@@ -143,6 +143,14 @@ class ItemTest extends TestCase
         $this->get($edit)->assertSeeText('sudah discontinue (tanggalnya tidak tercatat)');
     }
 
+    public function test_the_menu_is_under_inventory_master(): void
+    {
+        $this->signIn();
+
+        $this->get(route('dashboard'))->assertSeeInOrder(['Inventory', 'Master', 'Master Item'])->assertSee(url('master-item'), false);
+        $this->assertDatabaseHas('msformlist', ['formname' => 'FormMasterItem', 'groupmenucode' => 'mnGroupInventory', 'submenucode' => 'mnSubMaster']);
+    }
+
     public function test_saving_again_keeps_the_rows_and_changes_follow_both_directions(): void
     {
         $this->signIn();

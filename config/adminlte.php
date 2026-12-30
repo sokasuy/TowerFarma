@@ -263,9 +263,13 @@ return [
         // 'can' berisi nama form di msformlist; menu induk tampil jika salah satu submenunya boleh dilihat.
         ['text' => 'Master Data', 'icon' => 'bi bi-database', 'submenu' => [
             ['text' => 'Karyawan', 'url' => 'employees', 'icon' => 'bi bi-person-vcard', 'can' => 'FormMasterKaryawan', 'active' => ['employees*']],
-            ['text' => 'Master Item', 'url' => 'master-item', 'icon' => 'bi bi-capsule', 'can' => 'FormMasterItem', 'active' => ['master-item*']],
             ['text' => 'Master General', 'url' => 'master-general', 'icon' => 'bi bi-list-ul', 'can' => 'FormMasterGeneral', 'active' => ['master-general*']],
             ['text' => 'Master Cabang', 'url' => 'master-cabang', 'icon' => 'bi bi-shop', 'can' => 'FormMasterCabang', 'active' => ['master-cabang*']],
+        ]],
+        ['text' => 'Inventory', 'icon' => 'bi bi-box-seam', 'submenu' => [
+            ['text' => 'Master', 'icon' => 'bi bi-folder', 'submenu' => [
+                ['text' => 'Master Item', 'url' => 'master-item', 'icon' => 'bi bi-capsule', 'can' => 'FormMasterItem', 'active' => ['master-item*']],
+            ]],
         ]],
         ['text' => 'Akunting', 'icon' => 'bi bi-calculator', 'submenu' => [
             ['text' => 'Master', 'icon' => 'bi bi-folder', 'submenu' => [
