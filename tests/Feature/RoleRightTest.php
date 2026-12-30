@@ -115,15 +115,15 @@ class RoleRightTest extends TestCase
     public function test_form_names_are_unique_and_kept_as_typed(): void
     {
         $this->actingAs(User::factory()->superuser()->create());
-        $input = ['formname' => 'FormMasterItem', 'displayname' => 'form master item', 'groupmenucode' => 'mnGroupInventory', 'menucode' => 'mnMasterItem'];
+        $input = ['formname' => 'FormMasterGudang', 'displayname' => 'form master gudang', 'groupmenucode' => 'mnGroupInventory', 'menucode' => 'mnMasterGudang'];
 
         $this->post(route('form-lists.store'), $input)->assertRedirect(route('form-lists.index'));
-        $this->assertDatabaseHas('msformlist', ['formname' => 'FormMasterItem', 'displayname' => 'FORM MASTER ITEM']);
+        $this->assertDatabaseHas('msformlist', ['formname' => 'FormMasterGudang', 'displayname' => 'FORM MASTER GUDANG']);
 
-        $this->post(route('form-lists.store'), [...$input, 'formname' => 'Formmasteritem'])->assertSessionHasErrors('formname');
+        $this->post(route('form-lists.store'), [...$input, 'formname' => 'Formmastergudang'])->assertSessionHasErrors('formname');
 
-        $form = FormList::where('formname', 'FormMasterItem')->sole();
+        $form = FormList::where('formname', 'FormMasterGudang')->sole();
         $this->put(route('form-lists.update', $form), [...$input, 'formname' => 'FormLain'])->assertRedirect();
-        $this->assertSame('FormMasterItem', $form->refresh()->formname);
+        $this->assertSame('FormMasterGudang', $form->refresh()->formname);
     }
 }

@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Models;
+
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Tabel mscoa dipakai bersama aplikasi desktop. rid dan created_at diisi database.
+ * Transaksi hanya boleh memakai akun bertipe DETAIL, bukan HEADER.
+ *
+ * @property string $noakun
+ * @property string $namaakun
+ * @property string $kelompok
+ * @property string $tipe
+ * @property string|null $keterangan
+ * @property bool $debit
+ * @property bool $kredit
+ * @property bool $neraca
+ * @property bool $labarugi
+ * @property bool $discontinue
+ * @property CarbonInterface|null $tgldiscontinue
+ */
+#[Fillable(['noakun', 'namaakun', 'kelompok', 'tipe', 'keterangan', 'debit', 'kredit', 'neraca', 'labarugi', 'discontinue', 'tgldiscontinue', 'updated_at', 'userid'])]
+class Coa extends Model
+{
+    public const TYPES = ['HEADER', 'DETAIL'];
+
+    public const BALANCES = ['DEBIT', 'KREDIT'];
+
+    /** Form master yang menyimpan no akun. Form master baru yang memakai akun wajib didaftarkan di sini. */
+    private const USED_BY = [
+        'Master Item' => [Item::class, 'noakunpersediaan'],
+    ];
+
+    protected $table = 'mscoa';
+
+    protected $primaryKey = 'noakun';
+
+    protected $keyType = 'string';
+
+    public $incrementing = false;
+
+    public $timestamps = false;
+
+    /**
+     * Akun persediaan (kelompok ASET, nomor 13xx) selain HEADER dan discontinue, ditambah akun yang sedang dipakai.
+     *
+     * @return array<int|string, string> noakun => "noakun - namaakun"
+     */
+    public static function inventoryChoices(?string $current = null): array
+    {
+        $choices = static::query()
+            ->where('kelompok', 'ASET')
+            ->where('noakun', 'like', '13%')
+            ->where('tipe', '!=', 'HEADER')
+            ->where(fn ($query) => $query->where('discontinue', false)->orWhere('noakun', $current))
+            ->orderBy('noakun')
+            ->get()
+            ->mapWithKeys(fn (Coa $coa): array => [$coa->noakun => "{$coa->noakun} - {$coa->namaakun}"])
+            ->all();
+
+        // Operator + mempertahankan key angka; spread akan menomorinya ulang.
+        return $current === null ? $choices : $choices + [$current => $current];
+    }
+
+    /**
+     * @return list<string> nama form master yang sedang memakai akun ini
+     */
+    public function usedBy(): array
+    {
+        return array_keys(array_filter(
+            self::USED_BY,
+            fn (array $usage): bool => $usage[0]::query()->where($usage[1], $this->noakun)->exists(),
+        ));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'debit' => 'boolean', 'kredit' => 'boolean', 'neraca' => 'boolean', 'labarugi' => 'boolean',
+            'discontinue' => 'boolean', 'tgldiscontinue' => 'date',
+        ];
+    }
+}

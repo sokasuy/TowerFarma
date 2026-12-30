@@ -39,6 +39,8 @@ class EmployeeRequest extends FormRequest
     public function rules(): array
     {
         $option = fn (string $category) => Rule::exists(General::class, 'keterangan')->where('kategori', $category);
+        $employee = $this->route('employee');
+        $employee = $employee instanceof Employee ? $employee : null;
 
         return [
             'nik' => ['required', 'string', 'regex:/^(-|\d{16})$/'],
@@ -72,7 +74,7 @@ class EmployeeRequest extends FormRequest
                 'exclude_unless:statusbekerja,RESIGN', 'nullable', 'date_format:Y-m-d', 'after_or_equal:tanggalmasuk',
             ],
             'periodepenggajian' => ['required', Rule::in(Employee::PAYROLL_PERIODS)],
-            'kodecabang' => ['nullable', 'string', Rule::in(array_keys(Branch::choices($this->route('employee')?->kodecabang)))],
+            'kodecabang' => ['nullable', 'string', Rule::in(array_keys(Branch::choices($employee?->kodecabang)))],
         ];
     }
 

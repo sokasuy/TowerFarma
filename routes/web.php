@@ -4,10 +4,12 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\RoleRightController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\BranchController;
+use App\Http\Controllers\CoaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\FormListController;
 use App\Http\Controllers\GeneralController;
+use App\Http\Controllers\ItemController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard')->name('home');
@@ -37,6 +39,8 @@ Route::middleware(['auth'])->group(function () {
         // url => [controller, nama route, parameter, form]
         'master-general' => [GeneralController::class, 'generals', 'general', 'FormMasterGeneral'],
         'master-cabang' => [BranchController::class, 'branches', 'branch', 'FormMasterCabang'],
+        'master-item' => [ItemController::class, 'items', 'item', 'FormMasterItem'],
+        'master-coa' => [CoaController::class, 'coa', 'coa', 'FormMasterCOA'],
         'master-role-right' => [RoleRightController::class, 'role-rights', 'roleRight', 'FormMasterRoleRight'],
         'master-form-list' => [FormListController::class, 'form-lists', 'formList', 'FormMasterFormList'],
     ];
@@ -48,5 +52,11 @@ Route::middleware(['auth'])->group(function () {
             ->except(['show', 'destroy'])
             ->middleware("form:{$form}");
     }
+
+    // Nama route menentukan haknya: .create = menambah, .show = melihat.
+    Route::middleware('form:FormMasterItem')->group(function () {
+        Route::get('master-item-code', [ItemController::class, 'code'])->name('items.code.create');
+        Route::get('master-item/{item}', [ItemController::class, 'show'])->name('items.show');
+    });
 });
 require __DIR__.'/settings.php';

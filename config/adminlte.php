@@ -1,7 +1,7 @@
 <?php
 
+use App\Menu\SubmenuGateFilter;
 use ColorlibHQ\AdminLte\Menu\Filters\ActiveFilter;
-use ColorlibHQ\AdminLte\Menu\Filters\GateFilter;
 use ColorlibHQ\AdminLte\Menu\Filters\HrefFilter;
 use ColorlibHQ\AdminLte\Menu\Filters\SearchFilter;
 
@@ -55,9 +55,9 @@ return [
     */
 
     'logo' => '<b>Tower</b>Farma',
-    'logo_img' => null,
-    'logo_img_class' => 'brand-image opacity-75 shadow',
-    'logo_img_alt' => 'AdminLTE Logo',
+    'logo_img' => 'favicon.svg',
+    'logo_img_class' => 'brand-image shadow',
+    'logo_img_alt' => 'Apotek Tower Farma',
 
     /*
     |--------------------------------------------------------------------------
@@ -66,10 +66,10 @@ return [
     */
 
     'auth_logo' => [
-        'enabled' => false,
+        'enabled' => true,
         'img' => [
-            'path' => 'vendor/adminlte/img/AdminLTELogo.png',
-            'alt' => 'Auth Logo',
+            'path' => 'favicon.svg',
+            'alt' => 'Apotek Tower Farma',
             'class' => '',
             'width' => 50,
             'height' => 50,
@@ -260,19 +260,28 @@ return [
 
     'menu' => [
         ['text' => 'Dashboard', 'url' => 'dashboard', 'icon' => 'bi bi-speedometer2'],
-        // 'can' berisi nama form di msformlist; header tampil jika salah satu formnya boleh dilihat.
-        ['header' => 'MASTER DATA', 'can' => ['FormMasterKaryawan', 'FormMasterGeneral', 'FormMasterCabang']],
-        ['text' => 'Karyawan', 'url' => 'employees', 'icon' => 'bi bi-person-vcard', 'can' => 'FormMasterKaryawan', 'active' => ['employees*']],
-        ['text' => 'Master General', 'url' => 'master-general', 'icon' => 'bi bi-list-ul', 'can' => 'FormMasterGeneral', 'active' => ['master-general*']],
-        ['text' => 'Master Cabang', 'url' => 'master-cabang', 'icon' => 'bi bi-shop', 'can' => 'FormMasterCabang', 'active' => ['master-cabang*']],
-        ['header' => 'ADMINISTRASI', 'can' => ['FormMasterUser', 'FormMasterRole', 'FormMasterRoleRight', 'FormMasterFormList']],
-        ['text' => 'Pengguna', 'url' => 'users', 'icon' => 'bi bi-people', 'can' => 'FormMasterUser', 'active' => ['users*']],
-        ['text' => 'Role', 'url' => 'roles', 'icon' => 'bi bi-shield-lock', 'can' => 'FormMasterRole'],
-        ['text' => 'Master Role Right', 'url' => 'master-role-right', 'icon' => 'bi bi-person-lock', 'can' => 'FormMasterRoleRight', 'active' => ['master-role-right*']],
-        ['text' => 'Master Form List', 'url' => 'master-form-list', 'icon' => 'bi bi-window-stack', 'can' => 'FormMasterFormList', 'active' => ['master-form-list*']],
-        ['header' => 'AKUN'],
-        ['text' => 'Profil', 'url' => 'settings/profile', 'icon' => 'bi bi-person'],
-        ['text' => 'Keamanan', 'url' => 'settings/security', 'icon' => 'bi bi-key'],
+        // 'can' berisi nama form di msformlist; menu induk tampil jika salah satu submenunya boleh dilihat.
+        ['text' => 'Master Data', 'icon' => 'bi bi-database', 'submenu' => [
+            ['text' => 'Karyawan', 'url' => 'employees', 'icon' => 'bi bi-person-vcard', 'can' => 'FormMasterKaryawan', 'active' => ['employees*']],
+            ['text' => 'Master Item', 'url' => 'master-item', 'icon' => 'bi bi-capsule', 'can' => 'FormMasterItem', 'active' => ['master-item*']],
+            ['text' => 'Master General', 'url' => 'master-general', 'icon' => 'bi bi-list-ul', 'can' => 'FormMasterGeneral', 'active' => ['master-general*']],
+            ['text' => 'Master Cabang', 'url' => 'master-cabang', 'icon' => 'bi bi-shop', 'can' => 'FormMasterCabang', 'active' => ['master-cabang*']],
+        ]],
+        ['text' => 'Akunting', 'icon' => 'bi bi-calculator', 'submenu' => [
+            ['text' => 'Master', 'icon' => 'bi bi-folder', 'submenu' => [
+                ['text' => 'Master COA', 'url' => 'master-coa', 'icon' => 'bi bi-journal-text', 'can' => 'FormMasterCOA', 'active' => ['master-coa*']],
+            ]],
+        ]],
+        ['text' => 'Administrasi', 'icon' => 'bi bi-gear', 'submenu' => [
+            ['text' => 'Pengguna', 'url' => 'users', 'icon' => 'bi bi-people', 'can' => 'FormMasterUser', 'active' => ['users*']],
+            ['text' => 'Role', 'url' => 'roles', 'icon' => 'bi bi-shield-lock', 'can' => 'FormMasterRole'],
+            ['text' => 'Master Role Right', 'url' => 'master-role-right', 'icon' => 'bi bi-person-lock', 'can' => 'FormMasterRoleRight', 'active' => ['master-role-right*']],
+            ['text' => 'Master Form List', 'url' => 'master-form-list', 'icon' => 'bi bi-window-stack', 'can' => 'FormMasterFormList', 'active' => ['master-form-list*']],
+        ]],
+        ['text' => 'Akun', 'icon' => 'bi bi-person-circle', 'submenu' => [
+            ['text' => 'Profil', 'url' => 'settings/profile', 'icon' => 'bi bi-person'],
+            ['text' => 'Keamanan', 'url' => 'settings/security', 'icon' => 'bi bi-key'],
+        ]],
     ],
 
     /*
@@ -287,7 +296,7 @@ return [
     */
 
     'filters' => [
-        GateFilter::class,
+        SubmenuGateFilter::class,
         HrefFilter::class,
         ActiveFilter::class,
         SearchFilter::class,

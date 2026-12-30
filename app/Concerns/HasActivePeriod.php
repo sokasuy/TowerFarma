@@ -39,6 +39,9 @@ trait HasActivePeriod
         ];
     }
 
+    /**
+     * @param  Builder<static>  $query
+     */
     #[Scope]
     protected function withinPeriod(Builder $query): void
     {

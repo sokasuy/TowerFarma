@@ -219,14 +219,17 @@ class UserManagementTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'kasir']))
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertDontSee('ADMINISTRASI');
+            ->assertDontSee('Administrasi')
+            ->assertDontSee(url('users'));
     }
 
     public function test_the_administration_menu_is_shown_to_admins(): void
     {
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('dashboard'))
-            ->assertSee('ADMINISTRASI');
+            ->assertSee('Administrasi')
+            ->assertSee(url('users'))
+            ->assertDontSee(url('master-form-list'));
     }
 
     public function test_user_pages_render(): void

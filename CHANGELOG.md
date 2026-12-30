@@ -13,8 +13,11 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Form karyawan (`msemployee`): daftar, tambah, dan ubah.
 - Form Master General (`msgeneral`): daftar, tambah, dan ubah; kategori terkunci hanya bisa dibaca.
 - Form Master Cabang (`msbranch`), Master Role Right (`msroleright`), dan Master Form List (`msformlist`): daftar, tambah, dan ubah.
+- Form Master COA (`mscoa`) di menu Akunting > Master: daftar, tambah, dan ubah.
+- Form Master Item (`msitem`, `msitemunit`, `msconversionunit`) di menu Master Data: daftar, tambah, dan ubah, dengan multi satuan dan konversi.
 - Akses setiap form mengikuti Master Role Right sesuai role user yang login; `superuser` selalu punya semua hak.
 - Reset password lewat email hanya untuk superuser.
+- Menu sidebar dikelompokkan dalam dropdown; web memakai ikon Apotek Tower Farma.
 - User dan cabang punya masa aktif (`startdate`, `enddate`). User di luar masa aktif tidak bisa login.
 - Isian bebas boleh otomatis huruf besar. `userid` dan pilihan dropdown dari tabel lain mengikuti huruf besar kecil sumbernya.
 
@@ -180,6 +183,62 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Pengiriman email dipindah dari `log` ke SMTP Resend (`smtp.resend.com`, port 587), pengirim `onboarding@resend.dev`.
 - `MAIL_SCHEME=tls` diganti `smtp` karena `tls` ditolak Laravel. Login SMTP ke Resend berhasil; email belum dicoba dikirim.
 
+### 30 Desember 2026
+
+### 10.26 WIB: menu dropdown dan ikon web (belum di-commit)
+
+- Kelompok menu Master Data, Administrasi, dan Akun menjadi menu dropdown (submenu) seperti AdminLTE.
+- Filter baru `App\Menu\SubmenuGateFilter`: hak akses juga diperiksa di dalam submenu, karena filter bawaan paket tidak memeriksanya. Menu induk tanpa submenu yang boleh dilihat disembunyikan.
+- Ikon baru Apotek Tower Farma (cawan dan ular farmasi putih, latar biru, bingkai perak, sesuai contoh yang diberikan) di `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, sidebar, dan halaman login.
+- Aturan menu untuk form baru di `CLAUDE.md` disesuaikan.
+
+### 10.49 WIB: Master COA (belum di-commit)
+
+- Form baru Master COA (`/master-coa`, form `FormMasterCOA`) untuk tabel `mscoa`: daftar, cari, tambah, dan ubah, mengikuti hak di `msroleright`.
+- Grup menu baru Akunting > Master > Master COA.
+- No akun wajib 4 digit, unik, dan tidak bisa diubah. Akhiran `00` wajib bertipe HEADER, selain itu wajib DETAIL.
+- Kelompok diambil dari `msgeneral` kategori `kelompok coa`. Nama akun dijadikan huruf besar; keterangan disimpan apa adanya.
+- Tambahan di luar ketentuan: isian wajib Saldo normal (Debit/Kredit) untuk kolom `debit` dan `kredit`.
+
+### 11.51 WIB: Master Item (belum di-commit)
+
+- Form baru Master Item (`/master-item`, form `FormMasterItem`): daftar, cari, tambah, dan ubah, mengikuti hak di `msroleright`.
+- Kode item dibuat dari semua huruf konsonan nama item, hanya saat item ditambahkan, dan tidak berubah saat nama diganti. Nama yang menghasilkan kode yang sudah dipakai ditolak.
+- Nama item tidak boleh kembar (huruf besar kecil diabaikan) dan disimpan dalam huruf besar.
+- Tipe, kategori, dan jenis item menampilkan keterangan `msgeneral` tetapi menyimpan kode.
+- Discontinue mengisi tanggal hari ini menurut WIB; tanggalnya tetap saat disimpan ulang dan dikosongkan saat centang dilepas.
+- Akun persediaan: kelompok ASET, nomor 13xx, selain HEADER.
+- Multi satuan dengan tepat satu satuan utama. Konversi cukup diisi satu arah; kebalikannya (1 satuan tujuan, 4 angka di belakang koma) disimpan otomatis.
+- Tambahan di luar ketentuan: isian Jenis item (`kodejenis` wajib di database) dan centang Stockable.
+- `RoleRightTest` tidak lagi memakai `FormMasterItem` sebagai nama contoh.
+
+### 11.57 WIB: angka ikut dalam kode item (belum di-commit)
+
+- Kode item sekarang dibuat dari huruf konsonan dan angka nama item, sehingga "X 250MG" menjadi `X250MG` dan "X 500MG" menjadi `X500MG`. Kode item yang sudah ada tidak berubah.
+
+### 12.06 WIB: kode item bisa disesuaikan dan perbaikan phpstan (belum di-commit)
+
+- Saat menambah item, kode item bisa diubah. Kalau dibiarkan, kode mengikuti nama. Saat mengubah item, kode tetap terkunci.
+- Kode boleh huruf, angka, titik, `-`, dan `_` tanpa spasi; disimpan huruf besar dan tidak boleh kembar.
+- Notifikasi kode kembar muncul setelah nama atau kode diisi, dengan link ke pop-up informasi item yang memakai kode itu (AJAX). Route baru `items.code.create` dan `items.show`.
+- Empat error `phpstan` diperbaiki di `HasActivePeriod`, `UniqueIgnoringCase`, dan `EmployeeRequest`.
+- Pesan error form Master Item memakai nama isian yang mudah dibaca, bukan nama teknis.
+
+### 12.21 WIB: neraca, laba rugi, dan discontinue di Master COA (belum di-commit)
+
+- Form Master COA mendapat centang Neraca, Laba rugi, dan Discontinue.
+- Kolom baru `mscoa.tgldiscontinue` terisi tanggal hari ini (WIB) saat akun pertama kali dicentang Discontinue, dan dikosongkan jika centang dilepas. Akun discontinue diberi tanda di daftar.
+
+### 12.32 WIB: akun discontinue (belum di-commit)
+
+- Akun discontinue tidak lagi ditawarkan di pilihan akun persediaan Master Item, kecuali item yang sudah memakainya.
+- Men-discontinue akun yang masih dipakai form master menampilkan peringatan; data baru disimpan setelah tombol Tetap simpan ditekan. Daftar pemakai ada di `Coa::USED_BY`.
+- Aturan ini dicatat di `CLAUDE.md`.
+
+### 12.36 WIB: peringatan akun persediaan discontinue (belum di-commit)
+
+- Saat membuka item yang akun persediaannya sudah discontinue di `mscoa`, muncul peringatan berisi akun dan tanggal discontinue-nya.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -195,6 +254,11 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - Migrasi `create_form_right_tables` dan `register_web_forms` dijalankan. Tidak ada perubahan struktur (tabel dan kolom sudah ada). Ditambahkan 7 baris ke `msformlist` dan 5 baris hak role `admin` ke `msroleright` (Karyawan, General, Cabang, User, Role: melihat, menambah, memperbaharui).
 - Tabel `msuser` tidak ditulis. Di tengah pengerjaan muncul kolom `remember_token` dan `two_factor_*` pada tabel ini. Kolom itu tidak ditambahkan lewat pengerjaan ini, asalnya belum diketahui, dan isinya kosong saat diperiksa.
 
+- 30 Desember: migrasi `create_mscoa_table` tidak mengubah apa pun (tabel `mscoa` sudah ada). Migrasi `register_master_coa_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
+- 30 Desember: migrasi `create_item_tables` tidak mengubah apa pun (`msitem`, `msitemunit`, `msconversionunit` sudah ada). Migrasi `register_master_item_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
+
+- 30 Desember: migrasi `add_tgldiscontinue_to_mscoa_table` menambah kolom `tgldiscontinue` (date, boleh kosong) pada `mscoa`. Data lama tidak diubah.
+
 ## Hal yang masih terbuka
 
 - Pengirim `onboarding@resend.dev` hanya bisa mengirim ke email pemilik akun Resend; untuk penerima lain, verifikasi domain di Resend.
@@ -205,3 +269,8 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - Tabel `passkeys` masih ada walaupun fiturnya sudah dihapus.
 - Data karyawan menyimpan teks keterangan dari `msgeneral`. Jika keterangan (misalnya agama) diganti namanya, data karyawan lama tidak ikut berubah dan harus dipilih ulang saat diubah.
 - Kolom `msgeneral.faktorqty` belum ada di form Master General.
+- Akun HEADER tidak boleh dipakai transaksi. Aturan ini belum diterapkan karena form transaksi belum ada di web.
+- Data `mscoa` perlu dicek: 2103 bertipe HEADER walau tidak berakhiran 00, dan 4900 bertipe DETAIL walau berakhiran 00. Keduanya tidak diubah; tipenya harus dibetulkan saat akun itu disimpan dari web.
+- Aplikasi desktop belum tentu mengisi `mscoa.tgldiscontinue`.
+- Hak Master COA belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
+- Hak Master Item belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.

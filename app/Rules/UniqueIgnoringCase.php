@@ -11,6 +11,7 @@ class UniqueIgnoringCase implements ValidationRule
 {
     /**
      * @param  class-string<Model>  $model
+     * @param  literal-string  $column
      */
     public function __construct(
         private string $model,
