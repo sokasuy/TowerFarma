@@ -1,0 +1,409 @@
+# Diagram Sistem TowerFarma
+
+Data flow diagram (DFD) dan entity relationship diagram (ERD) aplikasi web TowerFarma.
+
+File ini diperbarui bersama setiap perubahan alur data, tabel, kolom, atau form (lihat `CLAUDE.md`).
+
+Diagram ditulis dengan Mermaid. GitHub menampilkannya langsung; di VS Code pasang ekstensi pratinjau Mermaid.
+
+Keterangan bentuk DFD: kotak = pihak luar, kotak bulat = proses, tabung = tempat data (tabel).
+
+## DFD level 0 (konteks)
+
+```mermaid
+flowchart LR
+    admin["Superuser / Admin"]
+    petugas["Petugas"]
+    email["Layanan email (Resend)"]
+    desktop["Aplikasi desktop"]
+    web(["TowerFarma Web"])
+    db[("PostgreSQL is_towerfarma")]
+
+    admin -- "user, role, hak akses" --> web
+    petugas -- "data master, lampiran, pembelian, cancel" --> web
+    web -- "daftar, stok, HPP" --> petugas
+    web -- "email reset password (superuser)" --> email
+    web <--> db
+    desktop <--> db
+```
+
+## DFD level 1: akses dan data master
+
+```mermaid
+flowchart LR
+    user["User"]
+    p1(["1. Login dan hak akses"])
+    p2(["2. Kelola data master"])
+    p3(["3. Kelola lampiran"])
+    d1[("users")]
+    d2[("msrole, msroleright, msformlist")]
+    d3[("msemployee, msgeneral, msbranch")]
+    d4[("msitem, msitemunit, msconversionunit")]
+    d5[("mswarehouse, mssupplier, msmanufacturer, mscoa")]
+    d6[("attachmentmaster")]
+    d7[("trtransactionmaterial, msitemexpirydate")]
+    folder[("Folder ATTACHMENT_PATH")]
+
+    user -- "email, password, 2FA" --> p1
+    d1 <-- "login, reset password, 2FA" --> p1
+    d2 -- "hak per form" --> p1
+    p1 -- "menu dan akses form" --> user
+
+    user -- "isian master" --> p2
+    p2 <--> d1
+    p2 <--> d2
+    p2 <--> d3
+    p2 <--> d4
+    p2 <--> d5
+    d7 -- "cek stok, daftar expired" --> p2
+
+    user -- "file" --> p3
+    d3 -- "pemilik" --> p3
+    d4 -- "pemilik" --> p3
+    d5 -- "pemilik" --> p3
+    p3 <--> d6
+    p3 <--> folder
+```
+
+## DFD level 1: simpan pembelian
+
+```mermaid
+flowchart LR
+    user["Petugas"] -- "faktur dan barang" --> p4(["4. Simpan pembelian"])
+    master[("Data master")] --> p4
+    periode[("trperiodstatus")] -- "boleh diisi?" --> p4
+    p4 --> beli[("trpurchasing, trpurchasingdetail")]
+    p4 --> hutang[("trhutang")]
+    p4 -- "stok masuk" --> stok[("trtransactionmaterial")]
+    p4 --> exp[("msitemexpirydate")]
+    p4 -- "qty dan nilai" --> hppd[("trhppdetail")]
+    p4 --> jurnal[("trjournal, trjournaldetail")]
+    p4 -- "buat OPEN, tutup bulan lama" --> status[("trperiodstatus")]
+    p4 -- "item yang berubah" --> p7(["7. Hitung HPP bulanan"])
+```
+
+## DFD level 1: cancel pembelian
+
+```mermaid
+flowchart LR
+    user["Petugas"] -- "tanggal dan keterangan cancel" --> p5(["5. Cancel pembelian"])
+    beli[("trpurchasing, trpurchasingdetail")] --> p5
+    periode[("trperiodstatus")] --> p5
+    p5 -- "tandai cancel" --> faktur[("trpurchasing")]
+    p5 -- "hapus" --> hutang[("trhutang")]
+    p5 -- "baris stok balik (-1)" --> stok[("trtransactionmaterial")]
+    p5 -- "tandai cancelled" --> exp[("msitemexpirydate")]
+    p5 -- "bulan sama: hapus, beda bulan: baris negatif" --> hppd[("trhppdetail")]
+    p5 -- "jurnal balik" --> jurnal[("trjournal, trjournaldetail")]
+    p5 -- "buat OPEN, tutup bulan lama" --> status[("trperiodstatus")]
+    p5 -- "item yang berubah" --> p7(["7. Hitung HPP bulanan"])
+```
+
+## DFD level 1: periode dan HPP
+
+```mermaid
+flowchart LR
+    user["Petugas"] -- "OPEN / CLOSED" --> p6(["6. Period Status"])
+    stok[("trtransactionmaterial")] -- "cek transaksi sesudahnya" --> p6
+    beli[("trpurchasing")] -- "cek transaksi sesudahnya" --> p6
+    p6 <--> periode[("trperiodstatus")]
+    p6 -- "periode ditutup" --> p7(["7. Hitung HPP bulanan"])
+    hppd[("trhppdetail")] --> p7
+    stok -- "qty awal" --> p7
+    periode -- "bulan yang harus punya baris" --> p7
+    p7 <--> hpp[("trhpp")]
+```
+
+## DFD level 1: laporan
+
+```mermaid
+flowchart LR
+    stok[("trtransactionmaterial")] --> p8(["8. Lihat Stok dan HPP"])
+    hpp[("trhpp")] --> p8
+    hppd[("trhppdetail")] --> p8
+    p8 -- "daftar stok, HPP, pembuktian" --> user["Petugas"]
+```
+
+## ERD
+
+Database tidak memakai foreign key: semua relasi di bawah adalah relasi logis yang dijaga aplikasi. Kolom `created_at`, `updated_at`, `userid`, dan `superid` tidak ditulis. Semua tabel punya `rid`, kecuali `users` yang memakai `id`.
+
+### Akses dan data umum
+
+```mermaid
+erDiagram
+    msrole ||--o{ users : "rolename = role"
+    msrole ||--o{ msroleright : "rolename = role"
+    msformlist ||--o{ msroleright : "formname"
+    msgeneralcategorylist ||--o{ msgeneral : "kategori"
+    msbranch ||--o{ msemployee : "kodecabang"
+    msbranch ||--o{ mswarehouse : "kodecabang"
+
+    users {
+        big id PK
+        str name
+        str email
+        str role
+        bool is_active
+        date startdate
+        date enddate
+    }
+    msrole {
+        str rolename
+    }
+    msroleright {
+        str role
+        str formname
+        bool melihat
+        bool menambah
+        bool memperbaharui
+        bool menghapus
+        bool mencetak
+    }
+    msformlist {
+        str formname
+        str displayname
+        str groupmenucode
+        str menucode
+        str submenucode
+    }
+    msgeneralcategorylist {
+        str kategori
+        bool locked
+    }
+    msgeneral {
+        str kategori
+        str kode
+        str keterangan
+        small faktorqty
+    }
+    msbranch {
+        str kodecabang
+        str namacabang
+        date startdate
+        date enddate
+    }
+    mswarehouse {
+        str kodecabang
+        str kodegudang
+        str namagudang
+    }
+    msemployee {
+        str idk PK
+        str nik
+        str nama
+        str kodecabang
+        str statusbekerja
+    }
+```
+
+`msemployee` menyimpan teks `keterangan` dari `msgeneral` (agama, pendidikan, dan lainnya), bukan kodenya.
+
+### Item, akun, dan lampiran
+
+```mermaid
+erDiagram
+    msitem ||--o{ msitemunit : "kodeitem"
+    msitem ||--o{ msconversionunit : "kodeitem"
+    msitem ||--o{ msitemexpirydate : "kodeitem"
+    mscoa ||--o{ msitem : "noakun = noakunpersediaan"
+    msgeneral ||--o{ msitem : "kode tipe, kategori, jenis"
+    msitem ||--o{ attachmentmaster : "kodeitem = kode"
+    msemployee ||--o{ attachmentmaster : "idk = kode"
+    mssupplier ||--o{ attachmentmaster : "kodesupplier = kode"
+    msmanufacturer ||--o{ attachmentmaster : "namapabrik = kode"
+
+    msitem {
+        str kodeitem
+        str namaitem
+        str kodetipe
+        str kodekategori
+        str kodejenis
+        bool stockable
+        bool discontinue
+        str noakunpersediaan
+    }
+    msitemunit {
+        str kodeitem
+        str satuan
+        bool utama
+    }
+    msconversionunit {
+        str kodeitem
+        num qtyasal
+        str satuanasal
+        num qtytujuan
+        str satuantujuan
+    }
+    msitemexpirydate {
+        str kodeitem PK
+        date tglexpired PK
+        str nofaktur PK
+        bool cancelled
+        date tglcancel
+    }
+    mscoa {
+        str noakun
+        str namaakun
+        str kelompok
+        str tipe
+        bool debit
+        bool kredit
+        bool discontinue
+    }
+    mssupplier {
+        str kodesupplier
+        str namasupplier
+        bool discontinue
+    }
+    msmanufacturer {
+        str namapabrik
+        bool discontinue
+        date tgldiscontinue
+    }
+    attachmentmaster {
+        str kode
+        str groupdata
+        str namafile
+        str pathtofile
+        str keterangan
+    }
+```
+
+### Pembelian, stok, dan HPP
+
+```mermaid
+erDiagram
+    mssupplier ||--o{ trpurchasing : "kodesupplier"
+    mswarehouse ||--o{ trpurchasing : "kodecabang + kodegudang"
+    trpurchasing ||--|{ trpurchasingdetail : "nofaktur"
+    trpurchasing ||--o| trhutang : "nofaktur"
+    trpurchasing ||--o{ msitemexpirydate : "nofaktur"
+    msitem ||--o{ trpurchasingdetail : "kodeitem"
+    msmanufacturer ||--o{ trpurchasingdetail : "namapabrik"
+    trpurchasingdetail ||--o{ trtransactionmaterial : "trxsourcetablerid = rid"
+    trpurchasingdetail ||--o{ trhppdetail : "trxsourcetablerid = rid"
+    msitem ||--o{ trhpp : "kodeitem"
+
+    trpurchasing {
+        str nofaktur
+        date tglfaktur
+        num nominalfaktur
+        num potongan
+        str kodesupplier
+        str kodecabang
+        str kodegudang
+        str noakun
+        bool cancel
+        date tglcancel
+        str keterangancancel
+    }
+    trpurchasingdetail {
+        big rid PK
+        str nofaktur
+        str kodeitem
+        num qty
+        str satuan
+        bool stockable
+        num harga
+        num total
+        str namapabrik
+        date tglexpired
+        str noakundistribusi
+    }
+    trhutang {
+        str nofaktur
+        date tglfaktur
+        num nominalfaktur
+        num nominalbayar
+    }
+    trtransactionmaterial {
+        date tanggal
+        str kodecabang
+        str kodegudang
+        str kodeitem
+        small qtyfactor
+        num qty
+        str trxsource
+        str trxsourcetable
+        big trxsourcetablerid
+    }
+    trhppdetail {
+        str kodeitem
+        str periodname
+        num qty
+        num nilai
+        num total
+        str trxsource
+        str trxsourcetable
+        big trxsourcetablerid
+    }
+    trhpp {
+        str kodeitem
+        str periodname
+        date periodstart
+        date periodend
+        num hpp
+    }
+```
+
+`qty` di `trtransactionmaterial` dan `trhppdetail` memakai satuan utama item. Stok = jumlah `qty x qtyfactor`.
+
+### Jurnal dan periode
+
+```mermaid
+erDiagram
+    trjournal ||--|{ trjournaldetail : "journalno"
+    mscoa ||--o{ trjournaldetail : "noakun"
+    mscoa ||--o{ trpurchasing : "noakun = akun hutang"
+    mscoa ||--o{ trpurchasingdetail : "noakun = noakundistribusi"
+    trpurchasing ||--o{ trjournaldetail : "baris hutang dan potongan"
+    trpurchasingdetail ||--o{ trjournaldetail : "baris barang"
+    msformlist ||--o{ trperiodstatus : "formname = trxsource"
+
+    trjournal {
+        str journalno
+        date journaldate
+    }
+    trjournaldetail {
+        str journalno
+        date journaldate
+        str notransaksi
+        str deskripsitransaksi
+        date tgltransaksi
+        str noakun
+        num debit
+        num kredit
+        str trxsource
+        str trxsourcetable
+        big trxsourcetablerid
+    }
+    trperiodstatus {
+        str trxsource PK
+        str periodname PK
+        date perioddatestart
+        date perioddateend
+        str periodstatus
+    }
+```
+
+## Daftar form
+
+| Form | Menu | Tabel yang ditulis |
+|---|---|---|
+| `FormMasterKaryawan` | Master Data | `msemployee`, `attachmentmaster` |
+| `FormMasterGeneral` | Master Data | `msgeneral` |
+| `FormMasterCabang` | Master Data | `msbranch` |
+| `FormMasterItem` | Inventory > Master | `msitem`, `msitemunit`, `msconversionunit`, `attachmentmaster` |
+| `FormMasterGudang` | Inventory > Master | `mswarehouse` |
+| `FormStok` | Inventory | hanya lihat |
+| `FormHpp` | Inventory | hanya lihat |
+| `FormMasterSupplier` | Pembelian > Master | `mssupplier`, `attachmentmaster` |
+| `FormMasterPabrik` | Pembelian > Master | `msmanufacturer`, `attachmentmaster` |
+| `FormPembelian` | Pembelian | `trpurchasing`, `trpurchasingdetail`, `trhutang`, `trtransactionmaterial`, `msitemexpirydate`, `trhpp`, `trhppdetail`, `trjournal`, `trjournaldetail`, `trperiodstatus` |
+| `FormMasterCOA` | Akunting > Master | `mscoa` |
+| `FormPeriodStatus` | Akunting | `trperiodstatus`, `trhpp` |
+| `FormMasterUser` | Administrasi | `users` |
+| `FormMasterRole` | Administrasi | `msrole` |
+| `FormMasterRoleRight` | Administrasi | `msroleright` |
+| `FormMasterFormList` | Administrasi | `msformlist` |

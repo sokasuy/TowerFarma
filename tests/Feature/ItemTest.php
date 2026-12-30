@@ -143,6 +143,34 @@ class ItemTest extends TestCase
         $this->get($edit)->assertSeeText('sudah discontinue (tanggalnya tidak tercatat)');
     }
 
+    public function test_expiry_dates_show_and_an_item_with_stock_stays_stockable(): void
+    {
+        $this->signIn();
+        $this->post(route('items.store'), $this->input())->assertSessionHasNoErrors();
+        $item = Item::query()->firstOrFail();
+
+        foreach ([['2028-05-31', 'PUR#AKTIF', false], ['2029-01-31', 'PUR#BATAL', true]] as [$date, $invoice, $cancelled]) {
+            DB::table('msitemexpirydate')->insert(['kodeitem' => $item->kodeitem, 'tglexpired' => $date, 'nofaktur' => $invoice, 'cancelled' => $cancelled, 'userid' => 'x']);
+        }
+
+        $this->get(route('items.edit', $item))->assertSee(['31-05-2028', 'PUR#AKTIF'])->assertDontSee('PUR#BATAL');
+
+        $this->put(route('items.update', $item), $this->input(['stockable' => '0']))->assertSessionHasNoErrors();
+        $this->assertFalse($item->fresh()->stockable);
+        $this->get(route('items.edit', $item))->assertDontSee('PUR#AKTIF');
+
+        $this->put(route('items.update', $item), $this->input())->assertSessionHasNoErrors();
+        DB::table('trtransactionmaterial')->insert(['tanggal' => '2026-12-01', 'kodecabang' => 'Wes', 'kodegudang' => 'G1', 'kodeitem' => $item->kodeitem, 'qtyfactor' => 1, 'qty' => 5, 'trxsource' => 'x', 'trxsourcetable' => 'x', 'trxsourcetablerid' => 1, 'userid' => 'x']);
+
+        $this->put(route('items.update', $item), $this->input(['stockable' => '0']))->assertSessionHasErrors('stockable');
+        $this->assertTrue($item->fresh()->stockable);
+
+        // Baris balik membuat stok net 0.
+        DB::table('trtransactionmaterial')->insert(['tanggal' => '2026-12-02', 'kodecabang' => 'Wes', 'kodegudang' => 'G1', 'kodeitem' => $item->kodeitem, 'qtyfactor' => -1, 'qty' => 5, 'trxsource' => 'x', 'trxsourcetable' => 'x', 'trxsourcetablerid' => 1, 'userid' => 'x']);
+        $this->put(route('items.update', $item), $this->input(['stockable' => '0']))->assertSessionHasNoErrors();
+        $this->assertFalse($item->fresh()->stockable);
+    }
+
     public function test_the_menu_is_under_inventory_master(): void
     {
         $this->signIn();

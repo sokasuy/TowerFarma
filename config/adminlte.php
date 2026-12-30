@@ -271,17 +271,21 @@ return [
                 ['text' => 'Master Item', 'url' => 'master-item', 'icon' => 'bi bi-capsule', 'can' => 'FormMasterItem', 'active' => ['master-item*']],
                 ['text' => 'Master Gudang', 'url' => 'master-gudang', 'icon' => 'bi bi-house-gear', 'can' => 'FormMasterGudang', 'active' => ['master-gudang*']],
             ]],
+            ['text' => 'Stok', 'url' => 'stok', 'icon' => 'bi bi-boxes', 'can' => 'FormStok', 'active' => ['stok*']],
+            ['text' => 'HPP', 'url' => 'hpp', 'icon' => 'bi bi-cash-coin', 'can' => 'FormHpp', 'active' => ['hpp*']],
         ]],
         ['text' => 'Pembelian', 'icon' => 'bi bi-cart3', 'submenu' => [
             ['text' => 'Master', 'icon' => 'bi bi-folder', 'submenu' => [
                 ['text' => 'Master Supplier', 'url' => 'master-supplier', 'icon' => 'bi bi-truck', 'can' => 'FormMasterSupplier', 'active' => ['master-supplier*']],
                 ['text' => 'Master Pabrik', 'url' => 'master-pabrik', 'icon' => 'bi bi-building', 'can' => 'FormMasterPabrik', 'active' => ['master-pabrik*']],
             ]],
+            ['text' => 'Pembelian', 'url' => 'pembelian', 'icon' => 'bi bi-receipt', 'can' => 'FormPembelian', 'active' => ['pembelian*']],
         ]],
         ['text' => 'Akunting', 'icon' => 'bi bi-calculator', 'submenu' => [
             ['text' => 'Master', 'icon' => 'bi bi-folder', 'submenu' => [
                 ['text' => 'Master COA', 'url' => 'master-coa', 'icon' => 'bi bi-journal-text', 'can' => 'FormMasterCOA', 'active' => ['master-coa*']],
             ]],
+            ['text' => 'Period Status', 'url' => 'period-status', 'icon' => 'bi bi-calendar-check', 'can' => 'FormPeriodStatus', 'active' => ['period-status*']],
         ]],
         ['text' => 'Administrasi', 'icon' => 'bi bi-gear', 'submenu' => [
             ['text' => 'Pengguna', 'url' => 'users', 'icon' => 'bi bi-people', 'can' => 'FormMasterUser', 'active' => ['users*']],

@@ -6,6 +6,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -67,5 +69,22 @@ class Item extends Model
     protected function casts(): array
     {
         return ['stockable' => 'boolean', 'discontinue' => 'boolean', 'tgldiscontinue' => 'date'];
+    }
+
+    /** Jumlah semua pergerakan stok (termasuk stok awal) tidak 0. */
+    public function hasStock(): bool
+    {
+        return round((float) DB::table('trtransactionmaterial')->where('kodeitem', $this->kodeitem)
+            ->selectRaw('sum(qty * qtyfactor) as qty')->value('qty'), 2) != 0;
+    }
+
+    /**
+     * @return Collection<int, \stdClass> baris msitemexpirydate yang tidak di-cancel, paling dekat expired dulu
+     */
+    public function activeExpiries(): Collection
+    {
+        return DB::table('msitemexpirydate')->where('kodeitem', $this->kodeitem)
+            ->where(fn ($query) => $query->where('cancelled', false)->orWhereNull('cancelled'))
+            ->orderBy('tglexpired')->orderBy('nofaktur')->get(['tglexpired', 'nofaktur']);
     }
 }

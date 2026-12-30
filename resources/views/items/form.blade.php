@@ -58,6 +58,10 @@
                         <input type="hidden" name="stockable" value="0">
                         <input class="form-check-input" type="checkbox" name="stockable" id="stockable" value="1" @checked($stockable)>
                         <label class="form-check-label" for="stockable">Stockable (dicatat stoknya)</label>
+                        @error('stockable') <div class="text-danger small">{{ $message }}</div> @enderror
+                        @if ($hasStock && $item->stockable)
+                            <div class="form-text">Stok masih ada, jadi tidak bisa dijadikan non-stockable.</div>
+                        @endif
                     </div>
                     <div class="form-check mb-3">
                         <input type="hidden" name="discontinue" value="0">
@@ -106,6 +110,24 @@
         </div>
 
         </fieldset>
+
+        @if ($expiries !== null)
+            <div class="card mb-4">
+                <div class="card-header"><h3 class="card-title">Tanggal expired</h3></div>
+                <div class="card-body p-0">
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th class="ps-3">Tgl expired</th><th>No faktur</th></tr></thead>
+                        <tbody>
+                            @forelse ($expiries as $expiry)
+                                <tr><td class="ps-3">{{ \Carbon\CarbonImmutable::parse($expiry->tglexpired)->format('d-m-Y') }}</td><td>{{ $expiry->nofaktur }}</td></tr>
+                            @empty
+                                <tr><td colspan="2" class="ps-3 text-body-secondary">Belum ada data.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
 
         @unless ($readonly)
             <button type="submit" class="btn btn-primary mb-4">Simpan</button>

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\CarbonInterface;
+use Closure;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -63,6 +64,49 @@ class Coa extends Model
 
         // Operator + mempertahankan key angka; spread akan menomorinya ulang.
         return $current === null ? $choices : $choices + [$current => $current];
+    }
+
+    /**
+     * Akun hutang pembelian: kelompok KEWAJIBAN.
+     *
+     * @return array<int|string, string>
+     */
+    public static function liabilityChoices(?string $current = null): array
+    {
+        return self::transactionChoices(fn ($query) => $query->where('kelompok', 'KEWAJIBAN'), array_filter([$current]));
+    }
+
+    /**
+     * Akun distribusi pembelian: persediaan, beban operasional, non-operasional, dan HPP nomor 52xx,
+     * hanya yang bersaldo default debit. Retur dan diskon (5202) diisi sebagai potongan faktur.
+     *
+     * @param  array<int, string>  $current
+     * @return array<int|string, string>
+     */
+    public static function distributionChoices(array $current = []): array
+    {
+        return self::transactionChoices(fn ($query) => $query->where('debit', true)->where(fn ($query) => $query
+            ->whereIn('kelompok', ['BEBAN OPERASIONAL', 'NON-OPERASIONAL'])
+            ->orWhere(fn ($query) => $query->where('kelompok', 'ASET')->where('noakun', 'like', '13%'))
+            ->orWhere(fn ($query) => $query->where('kelompok', 'HPP')->where('noakun', 'like', '52%'))), $current);
+    }
+
+    /**
+     * Transaksi tidak memakai akun HEADER atau discontinue, kecuali yang sudah tersimpan.
+     *
+     * @param  array<int, string>  $current
+     * @return array<int|string, string> noakun => "noakun - namaakun"
+     */
+    private static function transactionChoices(Closure $group, array $current): array
+    {
+        return static::query()
+            ->where(fn ($query) => $query
+                ->where(fn ($query) => $query->where($group)->where('tipe', '!=', 'HEADER')->where('discontinue', false))
+                ->orWhereIn('noakun', $current))
+            ->orderBy('noakun')
+            ->get()
+            ->mapWithKeys(fn (Coa $coa): array => [$coa->noakun => "{$coa->noakun} - {$coa->namaakun}"])
+            ->all();
     }
 
     /**

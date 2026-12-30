@@ -14,10 +14,15 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Form Master General (`msgeneral`): daftar, tambah, dan ubah; kategori terkunci hanya bisa dibaca.
 - Form Master Cabang (`msbranch`), Master Role Right (`msroleright`), dan Master Form List (`msformlist`): daftar, tambah, dan ubah.
 - Form Master COA (`mscoa`) di menu Akunting > Master: daftar, tambah, dan ubah.
-- Form Master Item (`msitem`, `msitemunit`, `msconversionunit`) di menu Inventory > Master: daftar, tambah, dan ubah, dengan multi satuan dan konversi.
+- Form Master Item (`msitem`, `msitemunit`, `msconversionunit`) di menu Inventory > Master: daftar, tambah, dan ubah, dengan multi satuan dan konversi. Item stockable menampilkan daftar tgl expired.
 - Form Master Gudang (`mswarehouse`) di menu Inventory > Master: daftar, tambah, dan ubah.
 - Form Master Supplier (`mssupplier`) di menu Pembelian > Master: daftar, tambah, dan ubah.
 - Form Master Pabrik (`msmanufacturer`) di menu Pembelian > Master: daftar, tambah, dan ubah.
+- Form Period Status (`trperiodstatus`) di menu Akunting: daftar dan ubah status OPEN atau CLOSED; membuka kembali hanya jika periode sesudahnya tidak punya transaksi aktif.
+- Form HPP (`trhpp`, `trhppdetail`) di menu Inventory: hanya lihat, dengan pembuktian hitungan.
+- Form Stok di menu Inventory: hanya lihat, stok per item dan gudang.
+- Form Pembelian (`trpurchasing`, `trpurchasingdetail`) di menu Pembelian: daftar, tambah, dan ubah; sekaligus mengisi hutang (`trhutang`), stok (`trtransactionmaterial`), dan HPP rata-rata bulanan (`trhpp`, `trhppdetail`) yang membawa stok dan HPP bulan sebelumnya. Barang stok wajib diisi tgl expired (`msitemexpirydate`).
+- Pembelian otomatis membuat jurnal (`trjournal`, `trjournaldetail`) dan status periode (`trperiodstatus`), dan bisa dibatalkan selama belum dibayar. Faktur bisa diberi potongan (akun 5202).
 - Lampiran file (`attachmentmaster`) di Master Karyawan, Item, Supplier, dan Pabrik.
 - Akses setiap form mengikuti Master Role Right sesuai role user yang login; `superuser` selalu punya semua hak.
 - Reset password lewat email hanya untuk superuser.
@@ -290,6 +295,89 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 
 - `attachmentmaster.pathtofile` sekarang disimpan mulai dari root TowerFarma (`resources/attachment/...`), bukan path lengkap. Folder lampiran di luar project tetap disimpan lengkap.
 
+### 20.30 WIB: form Pembelian (belum di-commit)
+
+- Form Pembelian di menu Pembelian (`FormPembelian`): daftar, tambah, dan ubah. Belum ada hapus.
+- No faktur boleh diketik atau dikosongkan supaya dibuat sistem: `PUR#` + yymmdd tanggal faktur + 3 digit urut per tanggal. No faktur unik dan tidak bisa diubah.
+- Total baris = qty x harga, nominal faktur = jumlah total; keduanya dihitung di server. Qty lebih dari 0, harga tidak negatif, maksimal 2 desimal, paling banyak 100 baris.
+- Akun hutang hanya kelompok KEWAJIBAN; akun distribusi: persediaan (13xx), BEBAN OPERASIONAL, NON-OPERASIONAL, dan HPP 52xx. Akun HEADER dan discontinue tidak ditawarkan.
+- Stok dan HPP hanya untuk item stockable, dengan qty dikonversi ke satuan utama item. HPP = total rupiah / total qty item dalam bulan itu (periode `DEC-26`), dihitung ulang saat faktur diubah.
+
+### 21.28 WIB: jurnal, cancel, dan status periode untuk Pembelian (belum di-commit)
+
+- Setiap simpan pembelian membuat jurnal: `journalno` = `JE` + yymmdd + 4 digit urut per tanggal; satu baris per barang (akun distribusi) dan satu baris hutang. Deskripsi berisi ringkasan faktur dipisah `|`; sisi debit/kredit mengikuti saldo default `mscoa`. Ubah faktur mengganti baris jurnal dengan nomor yang sama.
+- Jurnal yang tidak seimbang ditolak (misalnya akun distribusi bersaldo default kredit: 5202, 7101, 7102).
+- Tombol "Batalkan faktur" (hak menghapus), hanya untuk faktur yang belum dibayar: dibuat jurnal balik berawalan `CANCELLATION-`; stok, HPP, dan hutang faktur itu dihapus; faktur tetap tersimpan dengan status Dibatalkan.
+- Status periode per sumber transaksi: periode baru dibuat `OPEN`, periode sebelumnya menjadi `CLOSED`.
+
+### 21.38 WIB: aturan project dicatat di CLAUDE.md (belum di-commit)
+
+- Aturan pabrik discontinue, lampiran, kolom transaksi stok, jurnal, dan status periode ditambahkan ke `CLAUDE.md`.
+
+### 21.50 WIB: periode CLOSED, tanggal cancel, dan aturan ikut git (belum di-commit)
+
+- Pembelian di periode CLOSED ditolak: tambah, ubah, dan memindahkan tanggal faktur keluar dari periode itu. Halaman faktur menjadi hanya baca.
+- Cancel memakai isian tanggal cancel (default tanggal faktur). Jika periode faktur CLOSED, wajib diisi tanggal di periode OPEN; tidak boleh sebelum tanggal faktur, dan paling jauh hari ini atau akhir periode OPEN terakhir.
+- Cancel di bulan yang berbeda dari faktur: stok dikeluarkan (`qtyfactor` -1) pada tanggal cancel, dan stok serta HPP bulan faktur tidak diubah. Di bulan yang sama, baris stok dan HPP faktur dihapus.
+- `.gitignore`: `CLAUDE.md`, `.claude/agents`, dan `.claude/skills` sekarang dilacak git supaya aturan project terbaca di komputer lain.
+
+### 22.02 WIB: form Period Status dan urutan menu (belum di-commit)
+
+- Form Period Status di menu Akunting (`FormPeriodStatus`): daftar periode dan ubah status OPEN atau CLOSED. Baris tetap dibuat oleh transaksi.
+- Submenu Master selalu paling awal di setiap grup menu (Pembelian dipindah ke bawah Master).
+
+### 22.25 WIB: potongan faktur, keterangan cancel, dan aturan periode lama (belum di-commit)
+
+- Form Pembelian mendapat isian "Potongan: retur & diskon (akun 5202)": nominal faktur = subtotal - potongan, potongan tidak boleh melebihi subtotal. Jurnalnya mendapat baris 5202; total baris barang dan HPP tidak berkurang.
+- Akun bersaldo default kredit (5202, 7101, 7102) tidak lagi ditawarkan sebagai akun distribusi.
+- Cancel faktur mendapat isian "Keterangan cancel (opsional)".
+- Bulan lama yang belum punya baris periode dibuat `CLOSED` jika bulan sesudahnya sudah punya transaksi.
+- Di Period Status, periode `CLOSED` hanya bisa dibuka jika periode sesudahnya tidak punya transaksi aktif (semuanya dibatalkan di bulannya sendiri).
+
+### 22.37 WIB: HPP awal dari bulan sebelumnya dan aturan cancel (belum di-commit)
+
+- HPP bulanan sekarang membawa stok dan HPP bulan sebelumnya: (stok awal x HPP sebelumnya + pembelian bulan itu) / (stok awal + qty masuk).
+- Selama periode faktur belum CLOSED, cancel hanya bisa di bulan yang sama dengan faktur.
+- Cancel di bulan lain hanya jika periode faktur CLOSED, dengan peringatan dan centang konfirmasi. HPP bulan tanggal cancel dikurangi lewat baris `trhppdetail` bernilai negatif.
+
+### 23.04 WIB: baris HPP setiap bulan dan penerusan perubahan (belum di-commit)
+
+- Setiap item yang punya HPP sekarang punya satu baris `trhpp` per bulan, juga bulan tanpa pembelian. Begitu periode ditutup (oleh transaksi bulan berikutnya, cancel, atau manual di Period Status), baris bulan berikutnya langsung dibuat.
+- Perubahan pada bulan lama yang dibuka kembali diteruskan ke HPP semua bulan sesudahnya.
+
+### 23.30 WIB: tanggal expired di Pembelian dan Master Item (belum di-commit)
+
+- Form Pembelian mendapat isian "Tgl expired" per baris; wajib untuk item stockable. Saat disimpan, `msitemexpirydate` ikut diisi; saat faktur dibatalkan, barisnya ditandai `cancelled` dan `tglcancel`.
+- Master Item (item stockable) menampilkan tanggal expired yang tidak dibatalkan.
+- Item tidak bisa diubah dari stockable menjadi non-stockable kalau sudah ada transaksi stok di `trtransactionmaterial`.
+
+### 23.45 WIB: cancel menambah baris stok balik (belum di-commit)
+
+- Cancel faktur, juga di bulan yang sama, tidak lagi menghapus baris stok: ditambah baris `qtyfactor` -1 sehingga jumlahnya 0. Syarat membuka periode menghitung stok net per bulan.
+- Item bisa dijadikan non-stockable kalau jumlah stoknya 0.
+- No faktur `STOK AWAL` tidak bisa dipakai pembelian, karena dipakai untuk tanggal expired stok awal.
+
+### 23.53 WIB: aturan stok awal (belum di-commit)
+
+- File baru `ATURAN_STOK_AWAL.md`: cara mengisi data stok awal per tabel, beserta contoh SQL dan pemeriksaan sesudah impor.
+
+### 31 Desember 2026
+
+### 00.00 WIB: form HPP (belum di-commit)
+
+- Form baru **Inventory > HPP** (`FormHpp`, hanya lihat): daftar HPP per item dan periode, dengan filter.
+- Halaman detail menampilkan qty, HPP, dan value bawaan bulan sebelumnya, baris `trhppdetail` bulan itu, dan pembuktian hitungannya.
+
+### 00.19 WIB: form Stok dan input barang pembelian berbentuk tabel (belum di-commit)
+
+- Form baru **Inventory > Stok** (`FormStok`, hanya lihat): jumlah stok per item, cabang, dan gudang dalam satuan utama, dengan filter gudang dan pencarian item.
+- Form Pembelian: baris barang sekarang berupa tabel. Item, pabrik, dan akun distribusi dipilih lewat jendela pop-up yang bisa dicari.
+
+### 00.31 WIB: skrip hapus data percobaan dan diagram sistem (belum di-commit)
+
+- `ATURAN_STOK_AWAL.md`: skrip SQL untuk menghapus data percobaan pembelian sebelum stok awal diimpor. Skrip belum dijalankan pada data asli.
+- File baru `DIAGRAM_SISTEM.md`: data flow diagram, ERD, dan daftar form. Wajib ikut diperbarui saat sistem berubah (tercatat di `CLAUDE.md`).
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -317,17 +405,31 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - 30 Desember: migrasi `create_attachmentmaster_table` tidak mengubah apa pun (tabel `attachmentmaster` sudah ada).
 - 30 Desember: migrasi `make_attachment_paths_relative` mengubah `pathtofile` 6 baris di `attachmentmaster` menjadi path dari root project. File tidak dipindah.
 
+- 30 Desember: migrasi `create_purchasing_tables` tidak mengubah apa pun (6 tabel transaksi sudah ada). Migrasi `change_trtransactionmaterial_qty_to_decimal` mengubah `trtransactionmaterial.qty` dari bigint menjadi numeric(20,2); tabel masih kosong. Migrasi `register_purchasing_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
+
+- 30 Desember: migrasi `create_journal_period_tables` tidak mengubah apa pun (tabel sudah ada). Migrasi `add_journal_account_and_purchasing_cancel` menambah `trjournaldetail.noakun` (boleh kosong), `trpurchasing.cancel` (awal false), dan `trpurchasing.tglcancel`.
+
+- 30 Desember: migrasi `register_period_status_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
+
+- 30 Desember: migrasi `add_discount_and_cancel_note_to_trpurchasing` menambah `trpurchasing.potongan` (numeric(20,2), awal 0) dan `trpurchasing.keterangancancel` (boleh kosong).
+
+- 30 Desember: migrasi `create_msitemexpirydate_table` tidak mengubah apa pun (tabel `msitemexpirydate` dan kolom `trpurchasingdetail.tglexpired` sudah ada).
+
+- 31 Desember: migrasi `register_hpp_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
+
+- 31 Desember: migrasi `register_stock_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
+
 ## Hal yang masih terbuka
 
 - Pengirim `onboarding@resend.dev` hanya bisa mengirim ke email pemilik akun Resend; untuk penerima lain, verifikasi domain di Resend.
 - Sebagian pesan bawaan Laravel masih berbahasa Inggris.
-- Hak "menghapus" baru dipakai untuk lampiran; hak "mencetak" belum dipakai di web.
+- Hak "menghapus" dipakai untuk lampiran dan batal pembelian; hak "mencetak" belum dipakai di web.
 - Role `admin` belum diberi hak Master Role Right dan Master Form List.
 - Kategori `provinsi` di `msgeneral` belum ada isinya.
 - Tabel `passkeys` masih ada walaupun fiturnya sudah dihapus.
 - Data karyawan menyimpan teks keterangan dari `msgeneral`. Jika keterangan (misalnya agama) diganti namanya, data karyawan lama tidak ikut berubah dan harus dipilih ulang saat diubah.
 - Kolom `msgeneral.faktorqty` belum ada di form Master General.
-- Akun HEADER tidak boleh dipakai transaksi. Aturan ini belum diterapkan karena form transaksi belum ada di web.
+- Akun HEADER tidak boleh dipakai transaksi. Sudah diterapkan di form Pembelian; form transaksi berikutnya juga harus mengikutinya.
 - Data `mscoa` perlu dicek: 2103 bertipe HEADER walau tidak berakhiran 00, dan 4900 bertipe DETAIL walau berakhiran 00. Keduanya tidak diubah; tipenya harus dibetulkan saat akun itu disimpan dari web.
 - Aplikasi desktop belum tentu mengisi `mscoa.tgldiscontinue`.
 - Hak Master COA belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
@@ -335,7 +437,18 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - Hak Master Gudang belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
 - Hak Master Supplier belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
 - Hak Master Pabrik belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
-- Pabrik yang discontinue tidak boleh menjadi pilihan di form transaksi yang akan dibuat.
+- Pabrik yang discontinue tidak boleh menjadi pilihan di form transaksi. Sudah diterapkan di form Pembelian (faktur lama yang sudah memakai pabrik itu tetap bisa disimpan); form transaksi berikutnya juga harus mengikutinya.
 - Apache menyajikan seluruh `G:/webserver/www`, sehingga `.env` dan `.git` project bisa diunduh tanpa login. Perlu ditutup di konfigurasi Apache.
 - Hak "menghapus" untuk hapus lampiran belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
 - Aplikasi desktop belum tentu mengisi `msmanufacturer.tgldiscontinue`, dan `trpurchasingdetail` menyimpan nama pabrik, sehingga ganti nama tidak mengubah transaksi lama.
+- Hak Pembelian belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
+- Aplikasi desktop perlu dicek terhadap `trtransactionmaterial.qty` yang sekarang desimal.
+- Form Pembelian belum punya lampiran.
+- Stok awal dan HPP awal dari sistem lama belum dimasukkan; dikerjakan sebelum trial mengikuti `ATURAN_STOK_AWAL.md`.
+- Hak Period Status belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
+- Hak HPP belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
+- Hak Stok belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
+- Aplikasi desktop belum tentu mengisi `trjournaldetail.noakun` dan memperhatikan `trpurchasing.cancel` serta `trpurchasing.potongan`.
+- Aplikasi desktop perlu dicek terhadap baris `trhppdetail` bernilai negatif (cancel beda bulan), dan terhadap baris `trhpp` yang sekarang dibentuk web setiap bulan.
+- Status periode berlaku per sumber transaksi. Sebelum menambah form stok kedua (misalnya Penjualan), perlu diputuskan cara menutup periode antar sumber supaya HPP yang sudah dipakai tidak berubah.
+- No faktur harus unik untuk semua supplier, karena detail dan hutang hanya terhubung lewat `nofaktur`.

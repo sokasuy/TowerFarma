@@ -10,8 +10,12 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\FormListController;
 use App\Http\Controllers\GeneralController;
+use App\Http\Controllers\HppController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ManufacturerController;
+use App\Http\Controllers\PeriodStatusController;
+use App\Http\Controllers\PurchasingController;
+use App\Http\Controllers\StockController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\WarehouseController;
 use App\Models\Attachment;
@@ -49,6 +53,7 @@ Route::middleware(['auth'])->group(function () {
         'master-supplier' => [SupplierController::class, 'suppliers', 'supplier', 'FormMasterSupplier'],
         'master-pabrik' => [ManufacturerController::class, 'manufacturers', 'manufacturer', 'FormMasterPabrik'],
         'master-coa' => [CoaController::class, 'coa', 'coa', 'FormMasterCOA'],
+        'pembelian' => [PurchasingController::class, 'purchasings', 'purchasing', 'FormPembelian'],
         'master-role-right' => [RoleRightController::class, 'role-rights', 'roleRight', 'FormMasterRoleRight'],
         'master-form-list' => [FormListController::class, 'form-lists', 'formList', 'FormMasterFormList'],
     ];
@@ -60,6 +65,24 @@ Route::middleware(['auth'])->group(function () {
             ->except(['show', 'destroy'])
             ->middleware("form:{$form}");
     }
+
+    // Baris periode hanya dibuat oleh transaksi, jadi tidak ada tambah.
+    Route::resource('period-status', PeriodStatusController::class)
+        ->parameters(['period-status' => 'period'])
+        ->names('periods')
+        ->only(['index', 'edit', 'update'])
+        ->middleware('form:FormPeriodStatus');
+
+    Route::get('stok', [StockController::class, 'index'])->middleware('form:FormStok')->name('stock.index');
+
+    // HPP hanya dibaca; dihitung oleh transaksi.
+    Route::middleware('form:FormHpp')->group(function () {
+        Route::get('hpp', [HppController::class, 'index'])->name('hpp.index');
+        Route::get('hpp/{hpp}', [HppController::class, 'show'])->whereNumber('hpp')->name('hpp.show');
+    });
+
+    // Batalkan pembelian: nama .destroy berarti butuh hak menghapus.
+    Route::delete('pembelian/{purchasing}', [PurchasingController::class, 'destroy'])->middleware('form:FormPembelian')->name('purchasings.destroy');
 
     // Lampiran (lihat Attachment::OWNERS): unggah dan ganti nama = memperbaharui, hapus = menghapus, lihat dan unduh = melihat.
     foreach (Attachment::OWNERS as $parameter => [, $url, $name, $form]) {

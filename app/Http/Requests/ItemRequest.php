@@ -78,6 +78,12 @@ class ItemRequest extends FormRequest
                 return;
             }
 
+            $item = $this->item();
+
+            if ($item?->stockable && ! $this->boolean('stockable') && $item->hasStock()) {
+                $validator->errors()->add('stockable', 'Item ini masih punya stok, jadi tidak bisa diubah menjadi non-stockable.');
+            }
+
             $pairs = [];
 
             foreach ((array) $this->input('conversions') as $key => $row) {
