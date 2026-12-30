@@ -3,6 +3,10 @@
 @section('body')
     <a href="{{ route("{$route}.edit", $owner) }}" class="btn btn-sm btn-outline-secondary mb-3">Kembali ke data</a>
 
+    @if ($locked)
+        <div class="alert alert-info">Faktur sudah dibayar: lampiran hanya bisa ditambah, tidak bisa dihapus atau diganti namanya.</div>
+    @endif
+
     <div class="card mb-4">
         <div class="card-body table-responsive p-0">
             <table class="table table-striped align-middle mb-0">
@@ -24,12 +28,14 @@
                             <td class="text-end text-nowrap">
                                 <button type="button" class="btn btn-sm btn-outline-primary" data-view="{{ $url }}" data-download="{{ $url }}?download=1" data-name="{{ $attachment->namafile }}">Lihat</button>
                                 <a href="{{ $url }}?download=1" class="btn btn-sm btn-outline-secondary">Buka dengan aplikasi</a>
+                                @if (! $locked)
                                 @can($form, 'memperbaharui')
                                     <button type="button" class="btn btn-sm btn-outline-secondary" data-rename="{{ $url }}" data-name="{{ pathinfo($attachment->namafile, PATHINFO_FILENAME) }}" data-extension=".{{ $attachment->extension() }}">Ganti nama</button>
                                 @endcan
                                 @can($form, 'menghapus')
                                     <button type="button" class="btn btn-sm btn-outline-danger" data-delete="{{ $url }}" data-name="{{ $attachment->namafile }}">Hapus</button>
                                 @endcan
+                                @endif
                             </td>
                         </tr>
                     @empty

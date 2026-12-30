@@ -12,11 +12,13 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Tabel attachmentmaster dipakai bersama aplikasi desktop. rid dan created_at diisi database.
- * File disimpan di disk "attachment": attachmentmaster/{form}/{folder pemilik}/{nama file}.
+ * Tabel attachmentmaster (form master) dan attachmentdokumen (form transaksi) dipakai bersama aplikasi desktop.
+ * rid dan created_at diisi database. File disimpan di disk "attachment": {tabel}/{form}/{folder pemilik}/{nama file}.
  *
  * @property int $rid
- * @property string $kode
+ * @property string|null $kode
+ * @property string|null $nodokumen
+ * @property string|null $jenisdokumen
  * @property string|null $keterangan
  * @property string $pathtofile
  * @property string $namafile
@@ -24,17 +26,19 @@ use RuntimeException;
  * @property CarbonInterface|null $created_at
  * @property string|null $updated_at
  */
-#[Fillable(['kode', 'groupdata', 'keterangan', 'pathtofile', 'namafile', 'userid'])]
+#[Fillable(['kode', 'nodokumen', 'jenisdokumen', 'groupdata', 'keterangan', 'pathtofile', 'namafile', 'userid'])]
 class Attachment extends Model
 {
     /**
      * Pemilik lampiran, per parameter route: model, url, nama route, form, kolom kode (atau nama).
+     * Elemen ke-6 (jenisdokumen) menandai pemilik yang lampirannya di attachmentdokumen.
      */
     public const OWNERS = [
         'employee' => [Employee::class, 'employees', 'employees', 'FormMasterKaryawan', 'idk'],
         'item' => [Item::class, 'master-item', 'items', 'FormMasterItem', 'kodeitem'],
         'supplier' => [Supplier::class, 'master-supplier', 'suppliers', 'FormMasterSupplier', 'kodesupplier'],
         'manufacturer' => [Manufacturer::class, 'master-pabrik', 'manufacturers', 'FormMasterPabrik', 'namapabrik'],
+        'purchasing' => [Purchasing::class, 'pembelian', 'purchasings', 'FormPembelian', 'nofaktur', 'PEMBELIAN'],
     ];
 
     public const EXTENSIONS = [
@@ -84,16 +88,38 @@ class Attachment extends Model
      */
     public static function ownedBy(Model $owner): Builder
     {
-        [$form, $column] = self::definition($owner);
+        [$form, $column, $type] = self::definition($owner);
 
-        return self::query()->where('groupdata', $form)->where('kode', (string) $owner->getAttribute($column));
+        return (new self)->setTable(self::tableOf($type))->newQuery()
+            ->where('groupdata', $form)
+            ->where($type === null ? 'kode' : 'nodokumen', (string) $owner->getAttribute($column));
+    }
+
+    /**
+     * Baris lampiran baru di tabel milik pemiliknya.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public static function createFor(Model $owner, array $attributes): self
+    {
+        [$form, $column, $type] = self::definition($owner);
+        $code = (string) $owner->getAttribute($column);
+
+        $attachment = (new self)->setTable(self::tableOf($type))->fill([
+            ...$attributes,
+            ...($type === null ? ['kode' => $code] : ['nodokumen' => $code, 'jenisdokumen' => $type]),
+            'groupdata' => $form,
+        ]);
+        $attachment->save();
+
+        return $attachment;
     }
 
     public static function directoryFor(Model $owner): string
     {
-        [$form, $column] = self::definition($owner);
+        [$form, $column, $type] = self::definition($owner);
 
-        return "attachmentmaster/{$form}/".self::folderName((string) $owner->getAttribute($column));
+        return self::tableOf($type)."/{$form}/".self::folderName((string) $owner->getAttribute($column));
     }
 
     /**
@@ -109,13 +135,13 @@ class Attachment extends Model
     }
 
     /**
-     * Path di dalam disk. Bagian sebelum "attachmentmaster/" diabaikan, sehingga folder induk bisa dipindah
+     * Path di dalam disk. Bagian sebelum "{tabel}/" diabaikan, sehingga folder induk bisa dipindah
      * lewat .env dan file di luar folder lampiran tidak pernah disajikan.
      */
     public function diskPath(): ?string
     {
         $path = str_replace('\\', '/', $this->pathtofile);
-        $position = strrpos($path, '/attachmentmaster/');
+        $position = strrpos($path, '/'.$this->getTable().'/');
 
         return $position === false || str_contains($path, '/../') ? null : substr($path, $position + 1);
     }
@@ -166,14 +192,19 @@ class Attachment extends Model
             : $safe.'~'.substr(md5(Str::lower($code)), 0, 8);
     }
 
+    private static function tableOf(?string $documentType): string
+    {
+        return $documentType === null ? 'attachmentmaster' : 'attachmentdokumen';
+    }
+
     /**
-     * @return array{string, string} nama form dan kolom kode
+     * @return array{string, string, string|null} nama form, kolom kode, jenisdokumen
      */
     private static function definition(Model $owner): array
     {
-        foreach (self::OWNERS as [$class, , , $form, $column]) {
-            if ($owner instanceof $class) {
-                return [$form, $column];
+        foreach (self::OWNERS as $definition) {
+            if ($owner instanceof $definition[0]) {
+                return [$definition[3], $definition[4], $definition[5] ?? null];
             }
         }
 

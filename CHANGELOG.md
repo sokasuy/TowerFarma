@@ -23,7 +23,7 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Form Stok di menu Inventory: hanya lihat, stok per item dan gudang.
 - Form Pembelian (`trpurchasing`, `trpurchasingdetail`) di menu Pembelian: daftar, tambah, dan ubah; sekaligus mengisi hutang (`trhutang`), stok (`trtransactionmaterial`), dan HPP rata-rata bulanan (`trhpp`, `trhppdetail`) yang membawa stok dan HPP bulan sebelumnya. Barang stok wajib diisi tgl expired (`msitemexpirydate`).
 - Pembelian otomatis membuat jurnal (`trjournal`, `trjournaldetail`) dan status periode (`trperiodstatus`), dan bisa dibatalkan selama belum dibayar. Faktur bisa diberi potongan (akun 5202).
-- Lampiran file (`attachmentmaster`) di Master Karyawan, Item, Supplier, dan Pabrik.
+- Lampiran file di Master Karyawan, Item, Supplier, dan Pabrik (`attachmentmaster`) serta di Pembelian (`attachmentdokumen`).
 - Akses setiap form mengikuti Master Role Right sesuai role user yang login; `superuser` selalu punya semua hak.
 - Reset password lewat email hanya untuk superuser.
 - Menu sidebar dikelompokkan dalam dropdown; web memakai ikon Apotek Tower Farma.
@@ -378,6 +378,16 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - `ATURAN_STOK_AWAL.md`: skrip SQL untuk menghapus data percobaan pembelian sebelum stok awal diimpor. Skrip belum dijalankan pada data asli.
 - File baru `DIAGRAM_SISTEM.md`: data flow diagram, ERD, dan daftar form. Wajib ikut diperbarui saat sistem berubah (tercatat di `CLAUDE.md`).
 
+### 00.49 WIB: lampiran di form Pembelian (belum di-commit)
+
+- Tombol Lampiran di daftar dan halaman faktur Pembelian, memakai halaman lampiran yang sama dengan form master. Faktur yang sudah dibatalkan atau periodenya CLOSED tetap bisa diberi lampiran, mengikuti hak role.
+- Disimpan di `attachmentdokumen` (`nodokumen` = no faktur, `groupdata` = `FormPembelian`, `jenisdokumen` = `PEMBELIAN`); file di `attachmentdokumen/FormPembelian/<no faktur>`.
+- Skrip hapus data percobaan di `ATURAN_STOK_AWAL.md` ikut menghapus baris lampiran pembelian; foldernya dihapus manual.
+
+### 00.59 WIB: lampiran faktur yang sudah dibayar dikunci (belum di-commit)
+
+- Kalau pembelian sudah dibayar (penuh atau sebagian), lampirannya tidak bisa dihapus atau diganti namanya; lampiran baru tetap bisa ditambah.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -419,6 +429,8 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 
 - 31 Desember: migrasi `register_stock_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
 
+- 31 Desember: migrasi `create_attachmentdokumen_table` tidak mengubah apa pun (tabel `attachmentdokumen` sudah ada).
+
 ## Hal yang masih terbuka
 
 - Pengirim `onboarding@resend.dev` hanya bisa mengirim ke email pemilik akun Resend; untuk penerima lain, verifikasi domain di Resend.
@@ -443,7 +455,6 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - Aplikasi desktop belum tentu mengisi `msmanufacturer.tgldiscontinue`, dan `trpurchasingdetail` menyimpan nama pabrik, sehingga ganti nama tidak mengubah transaksi lama.
 - Hak Pembelian belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
 - Aplikasi desktop perlu dicek terhadap `trtransactionmaterial.qty` yang sekarang desimal.
-- Form Pembelian belum punya lampiran.
 - Stok awal dan HPP awal dari sistem lama belum dimasukkan; dikerjakan sebelum trial mengikuti `ATURAN_STOK_AWAL.md`.
 - Hak Period Status belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
 - Hak HPP belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.

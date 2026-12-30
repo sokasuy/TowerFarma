@@ -35,7 +35,8 @@
                             <td>{{ $purchasing->kodecabang }} / {{ $purchasing->kodegudang }}</td>
                             <td class="text-end">{{ number_format((float) $purchasing->nominalfaktur, 2, ',', '.') }}</td>
                             <td>{{ $purchasing->cancel ? 'Dibatalkan' : 'Aktif' }}</td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
+                                <a href="{{ route('purchasings.attachments.index', $purchasing) }}" class="btn btn-sm btn-outline-secondary">Lampiran</a>
                                 <a href="{{ route('purchasings.edit', $purchasing) }}" class="btn btn-sm btn-outline-primary">{{ ! $purchasing->cancel && ! in_array($openPeriod->name($purchasing->tglfaktur->toDateString()), $closedPeriods, true) && auth()->user()->can('FormPembelian', 'memperbaharui') ? 'Ubah' : 'Lihat' }}</a>
                             </td>
                         </tr>

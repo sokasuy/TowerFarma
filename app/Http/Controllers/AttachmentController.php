@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\AttachmentRequest;
 use App\Models\Attachment;
+use App\Models\Purchasing;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,7 @@ class AttachmentController extends Controller
             'form' => $form,
             'attachments' => Attachment::ownedBy($owner)->orderBy('rid')->get(),
             'maxBytes' => Attachment::maxBytes(),
+            'locked' => $this->locked($owner),
         ]);
     }
 
@@ -58,11 +60,7 @@ class AttachmentController extends Controller
 
         // Baris dulu: kunci utama pathtofile menghentikan upload kembar sebelum menimpa file.
         DB::transaction(function () use ($request, $owner, $disk, $directory, $file, $name) {
-            [, , , $form, $column] = Attachment::OWNERS[$this->parameter($request)];
-
-            Attachment::create([
-                'kode' => (string) $owner->getAttribute($column),
-                'groupdata' => $form,
+            Attachment::createFor($owner, [
                 'keterangan' => $request->validated('keterangan'),
                 'pathtofile' => Attachment::storedPath($disk->path("{$directory}/{$name}")),
                 'namafile' => $name,
@@ -78,6 +76,7 @@ class AttachmentController extends Controller
     public function update(AttachmentRequest $request): JsonResponse
     {
         $attachment = $this->attachment($request);
+        $this->refuseIfLocked($request);
         $disk = Storage::disk('attachment');
         $from = $attachment->diskPath();
 
@@ -115,6 +114,7 @@ class AttachmentController extends Controller
     public function destroy(Request $request): JsonResponse
     {
         $attachment = $this->attachment($request);
+        $this->refuseIfLocked($request);
         $disk = Storage::disk('attachment');
         $path = $attachment->diskPath();
 
@@ -156,6 +156,21 @@ class AttachmentController extends Controller
         $parameters = $request->route()?->parameters() ?? [];
 
         return Attachment::ownedBy($this->owner($request))->where('rid', (int) $parameters['attachment'])->firstOrFail();
+    }
+
+    /**
+     * Lampiran pembelian yang sudah dibayar hanya bisa ditambah.
+     */
+    private function locked(Model $owner): bool
+    {
+        return $owner instanceof Purchasing && $owner->isPaid();
+    }
+
+    private function refuseIfLocked(Request $request): void
+    {
+        if ($this->locked($this->owner($request))) {
+            throw ValidationException::withMessages(['attachment' => 'Faktur sudah dibayar: lampiran tidak bisa dihapus atau diganti namanya.']);
+        }
     }
 
     private function parameter(Request $request): string

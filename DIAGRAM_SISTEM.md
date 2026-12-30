@@ -20,7 +20,7 @@ flowchart LR
     db[("PostgreSQL is_towerfarma")]
 
     admin -- "user, role, hak akses" --> web
-    petugas -- "data master, lampiran, pembelian, cancel" --> web
+    petugas -- "data master, lampiran, pembelian, lampiran faktur, cancel" --> web
     web -- "daftar, stok, HPP" --> petugas
     web -- "email reset password (superuser)" --> email
     web <--> db
@@ -40,7 +40,8 @@ flowchart LR
     d3[("msemployee, msgeneral, msbranch")]
     d4[("msitem, msitemunit, msconversionunit")]
     d5[("mswarehouse, mssupplier, msmanufacturer, mscoa")]
-    d6[("attachmentmaster")]
+    d6[("attachmentmaster, attachmentdokumen")]
+    d8[("trpurchasing")]
     d7[("trtransactionmaterial, msitemexpirydate")]
     folder[("Folder ATTACHMENT_PATH")]
 
@@ -61,6 +62,8 @@ flowchart LR
     d3 -- "pemilik" --> p3
     d4 -- "pemilik" --> p3
     d5 -- "pemilik" --> p3
+    d8 -- "pemilik" --> p3
+    d9[("trhutang")] -- "sudah dibayar?" --> p3
     p3 <--> d6
     p3 <--> folder
 ```
@@ -212,6 +215,7 @@ erDiagram
     msemployee ||--o{ attachmentmaster : "idk = kode"
     mssupplier ||--o{ attachmentmaster : "kodesupplier = kode"
     msmanufacturer ||--o{ attachmentmaster : "namapabrik = kode"
+    trpurchasing ||--o{ attachmentdokumen : "nofaktur = nodokumen"
 
     msitem {
         str kodeitem
@@ -263,6 +267,14 @@ erDiagram
     }
     attachmentmaster {
         str kode
+        str groupdata
+        str namafile
+        str pathtofile
+        str keterangan
+    }
+    attachmentdokumen {
+        str jenisdokumen
+        str nodokumen
         str groupdata
         str namafile
         str pathtofile
@@ -400,7 +412,7 @@ erDiagram
 | `FormHpp` | Inventory | hanya lihat |
 | `FormMasterSupplier` | Pembelian > Master | `mssupplier`, `attachmentmaster` |
 | `FormMasterPabrik` | Pembelian > Master | `msmanufacturer`, `attachmentmaster` |
-| `FormPembelian` | Pembelian | `trpurchasing`, `trpurchasingdetail`, `trhutang`, `trtransactionmaterial`, `msitemexpirydate`, `trhpp`, `trhppdetail`, `trjournal`, `trjournaldetail`, `trperiodstatus` |
+| `FormPembelian` | Pembelian | `trpurchasing`, `trpurchasingdetail`, `trhutang`, `trtransactionmaterial`, `msitemexpirydate`, `trhpp`, `trhppdetail`, `trjournal`, `trjournaldetail`, `trperiodstatus`, `attachmentdokumen` |
 | `FormMasterCOA` | Akunting > Master | `mscoa` |
 | `FormPeriodStatus` | Akunting | `trperiodstatus`, `trhpp` |
 | `FormMasterUser` | Administrasi | `users` |

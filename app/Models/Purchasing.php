@@ -6,6 +6,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Tabel trpurchasing dipakai bersama aplikasi desktop. rid dan created_at diisi database.
@@ -40,6 +41,14 @@ class Purchasing extends Model
     public function details(): HasMany
     {
         return $this->hasMany(PurchasingDetail::class, 'nofaktur', 'nofaktur')->orderBy('rid');
+    }
+
+    /**
+     * Sudah dibayar, penuh atau sebagian.
+     */
+    public function isPaid(): bool
+    {
+        return (float) DB::table('trhutang')->where('nofaktur', $this->nofaktur)->value('nominalbayar') > 0;
     }
 
     /**

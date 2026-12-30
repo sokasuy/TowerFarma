@@ -6,7 +6,7 @@ Contoh di file ini memakai **transaksi pertama di DEC-26**, sehingga **bulan sto
 
 ## Sebelum impor: hapus data percobaan
 
-Skrip ini menghapus **semua** data transaksi pembelian beserta turunannya (hutang, stok, HPP, expired, jurnal, status periode). Data master tidak disentuh.
+Skrip ini menghapus **semua** data transaksi pembelian beserta turunannya (hutang, stok, HPP, expired, jurnal, status periode, lampiran faktur). Data master tidak disentuh.
 
 - Jalankan **hanya** selagi isi tabel transaksi masih percobaan, dan **sebelum** stok awal diimpor. Skrip berhenti sendiri kalau stok awal sudah ada.
 - Database dipakai bersama aplikasi desktop. Lihat hasil `select` pertama; kalau ada data asli, jangan lanjutkan.
@@ -24,7 +24,8 @@ union all select 'trtransactionmaterial', count(*), string_agg(distinct userid, 
 union all select 'trhpp', count(*), string_agg(distinct userid, ', ') from trhpp
 union all select 'trhppdetail', count(*), string_agg(distinct userid, ', ') from trhppdetail
 union all select 'trjournaldetail', count(*), string_agg(distinct userid, ', ') from trjournaldetail where trxsource = 'FormPembelian'
-union all select 'trperiodstatus', count(*), string_agg(distinct userid, ', ') from trperiodstatus where trxsource = 'FormPembelian';
+union all select 'trperiodstatus', count(*), string_agg(distinct userid, ', ') from trperiodstatus where trxsource = 'FormPembelian'
+union all select 'attachmentdokumen', count(*), string_agg(distinct userid, ', ') from attachmentdokumen where groupdata = 'FormPembelian';
 ```
 
 **Langkah 2: hapus.** Jalankan seluruh blok ini. Baris terakhirnya `rollback`, jadi percobaan pertama tidak menghapus apa pun. Sisa baris per tabel tampil di tab **Messages** dan harus semuanya 0. Kalau sudah benar, ganti `rollback` menjadi `commit` lalu jalankan lagi.
@@ -50,6 +51,7 @@ delete from trtransactionmaterial where trxsource = 'FormPembelian';
 delete from trhppdetail where trxsource = 'FormPembelian';
 delete from trhpp;
 delete from trperiodstatus where trxsource = 'FormPembelian';
+delete from attachmentdokumen where groupdata = 'FormPembelian';
 
 delete from trpurchasingdetail;
 delete from trpurchasing;
@@ -57,18 +59,21 @@ delete from trpurchasing;
 -- Periksa: semua harus 0.
 do $$
 begin
-    raise notice 'sisa: faktur=%, detail=%, hutang=%, stok=%, hpp=%, hppdetail=%, periode=%',
+    raise notice 'sisa: faktur=%, detail=%, hutang=%, stok=%, hpp=%, hppdetail=%, periode=%, lampiran=%',
         (select count(*) from trpurchasing),
         (select count(*) from trpurchasingdetail),
         (select count(*) from trhutang),
         (select count(*) from trtransactionmaterial),
         (select count(*) from trhpp),
         (select count(*) from trhppdetail),
-        (select count(*) from trperiodstatus where trxsource = 'FormPembelian');
+        (select count(*) from trperiodstatus where trxsource = 'FormPembelian'),
+        (select count(*) from attachmentdokumen where groupdata = 'FormPembelian');
 end $$;
 
 rollback;
 ```
+
+**Sesudah `commit`:** SQL tidak bisa menghapus file. Hapus folder `attachmentdokumen/FormPembelian` di dalam folder lampiran (`ATTACHMENT_PATH`, default `resources/attachment`) di komputer server web, supaya file percobaan tidak menghalangi unggahan bernama sama pada faktur baru.
 
 ## Aturan umum
 

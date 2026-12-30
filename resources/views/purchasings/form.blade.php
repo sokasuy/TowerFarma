@@ -104,6 +104,9 @@
             <button type="submit" class="btn btn-primary mb-4">Simpan</button>
         @endunless
         <a href="{{ route('purchasings.index') }}" class="btn btn-outline-secondary mb-4">{{ $readonly ? 'Kembali' : 'Batal' }}</a>
+        @if ($purchasing)
+            <a href="{{ route('purchasings.attachments.index', $purchasing) }}" class="btn btn-outline-secondary mb-4">Lampiran</a>
+        @endif
     </form>
 
     @if ($purchasing && ! $cancelled)
