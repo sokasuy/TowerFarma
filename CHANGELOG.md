@@ -397,7 +397,7 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 ### 11.17 WIB: satuan dan konversi Master Item berbentuk tabel (belum di-commit)
 
 - Satuan dan konversi satuan di Master Item tampil sebagai tabel.
-- Konversi kebalikan yang dibuat otomatis ikut ditampilkan di kolom "Kebalikan (otomatis)".
+- Konversi kebalikan yang dibuat otomatis ikut ditampilkan di kolom "Kebalikan (otomatis)", dengan warna baris yang sama dengan kolom lain.
 
 ## Perubahan pada database PostgreSQL
 

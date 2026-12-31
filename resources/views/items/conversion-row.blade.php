@@ -26,7 +26,7 @@
             <div class="invalid-feedback">{{ $errors->first("conversions.{$key}.satuan{$side}") }}</div>
         </td>
     @endforeach
-    <td class="table-light text-nowrap" data-reverse>{{ $reverseText }}</td>
+    <td class="text-nowrap" data-reverse>{{ $reverseText }}</td>
     @unless ($readonly)
         <td class="text-center"><button type="button" class="btn btn-outline-danger" data-remove aria-label="Hapus konversi"><i class="bi bi-trash"></i></button></td>
     @endunless
