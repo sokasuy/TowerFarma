@@ -12,6 +12,7 @@ use App\Http\Controllers\FormListController;
 use App\Http\Controllers\GeneralController;
 use App\Http\Controllers\HppController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\JournalController;
 use App\Http\Controllers\ManufacturerController;
 use App\Http\Controllers\PeriodStatusController;
 use App\Http\Controllers\PurchasingController;
@@ -74,6 +75,12 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('form:FormPeriodStatus');
 
     Route::get('stok', [StockController::class, 'index'])->middleware('form:FormStok')->name('stock.index');
+
+    // Jurnal hanya dibaca; dibuat oleh transaksi. No transaksi lewat query karena bisa memuat "/".
+    Route::middleware('form:FormJurnal')->group(function () {
+        Route::get('jurnal', [JournalController::class, 'index'])->name('journals.index');
+        Route::get('jurnal/transaksi', [JournalController::class, 'show'])->name('journals.show');
+    });
 
     // HPP hanya dibaca; dihitung oleh transaksi.
     Route::middleware('form:FormHpp')->group(function () {

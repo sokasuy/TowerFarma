@@ -110,8 +110,9 @@ class ItemController extends Controller
         $defaultKey = $units->search(fn ($unit) => $unit->utama);
 
         // Satu baris per pasangan: yang rid-nya lebih kecil. Kebalikannya dibuat ulang saat disimpan.
+        $allConversions = $item ? $item->conversions()->get() : collect();
         $conversions = $item
-            ? $item->conversions()->get()->unique(function (UnitConversion $conversion): string {
+            ? $allConversions->unique(function (UnitConversion $conversion): string {
                 $pair = [$conversion->satuanasal, $conversion->satuantujuan];
                 sort($pair);
 
@@ -140,6 +141,8 @@ class ItemController extends Controller
                 'satuanasal' => $conversion->satuanasal,
                 'qtytujuan' => rtrim(rtrim($conversion->qtytujuan, '0'), '.'),
                 'satuantujuan' => $conversion->satuantujuan,
+                'balik' => $allConversions->first(fn (UnitConversion $other): bool => $other->rid !== $conversion->rid
+                    && $other->satuanasal === $conversion->satuantujuan && $other->satuantujuan === $conversion->satuanasal)?->qtytujuan,
             ])->values()->all(),
         ]);
     }

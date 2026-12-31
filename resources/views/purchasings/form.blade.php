@@ -106,6 +106,9 @@
         <a href="{{ route('purchasings.index') }}" class="btn btn-outline-secondary mb-4">{{ $readonly ? 'Kembali' : 'Batal' }}</a>
         @if ($purchasing)
             <a href="{{ route('purchasings.attachments.index', $purchasing) }}" class="btn btn-outline-secondary mb-4">Lampiran</a>
+            @can('FormJurnal', 'melihat')
+                <a href="{{ route('journals.show', ['no' => $purchasing->nofaktur]) }}" class="btn btn-outline-secondary mb-4">Jurnal</a>
+            @endcan
         @endif
     </form>
 

@@ -83,10 +83,21 @@
             <div class="card-body">
                 @error('units') <div class="text-danger mb-2">{{ $message }}</div> @enderror
                 @error('utama') <div class="text-danger mb-2">{{ $message }}</div> @enderror
-                <div id="unit-rows">
-                    @foreach ($unitRows as $key => $row)
-                        @include('items.unit-row')
-                    @endforeach
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Satuan</th>
+                                <th class="text-center">Utama</th>
+                                @unless ($readonly) <th class="text-center">Aksi</th> @endunless
+                            </tr>
+                        </thead>
+                        <tbody id="unit-rows">
+                            @foreach ($unitRows as $key => $row)
+                                @include('items.unit-row')
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
                 @unless ($readonly)
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-add="unit">Tambah satuan</button>
@@ -97,11 +108,26 @@
         <div class="card mb-4">
             <div class="card-header"><h3 class="card-title">Konversi satuan</h3></div>
             <div class="card-body">
-                <p class="form-text mt-0">Cukup isi satu arah, misalnya 1 BOX = 96 BOTOL. Kebalikannya disimpan otomatis.</p>
-                <div id="conversion-rows">
-                    @foreach ($conversionRows as $key => $row)
-                        @include('items.conversion-row')
-                    @endforeach
+                <p class="form-text mt-0">Cukup isi satu arah, misalnya 1 BOX = 96 BOTOL. Kebalikannya dibuat dan disimpan otomatis (4 desimal).</p>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Qty asal</th>
+                                <th>Satuan asal</th>
+                                <th></th>
+                                <th>Qty tujuan</th>
+                                <th>Satuan tujuan</th>
+                                <th>Kebalikan (otomatis)</th>
+                                @unless ($readonly) <th class="text-center">Aksi</th> @endunless
+                            </tr>
+                        </thead>
+                        <tbody id="conversion-rows">
+                            @foreach ($conversionRows as $key => $row)
+                                @include('items.conversion-row')
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
                 @unless ($readonly)
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-add="conversion">Tambah konversi</button>
@@ -167,6 +193,20 @@
 
             // Hanya pratinjau; tanggal yang disimpan dihitung di server.
             discontinue.addEventListener('change', () => date.value = discontinue.checked ? date.dataset.date : '');
+
+            // Pratinjau kebalikan; yang disimpan dihitung di server.
+            form.addEventListener('input', (event) => {
+                const row = event.target.closest('#conversion-rows [data-row]');
+                if (! row) {
+                    return;
+                }
+                const field = (name) => row.querySelector(`[name$="[${name}]"]`).value;
+                const [from, to] = [Number(field('qtyasal')), Number(field('qtytujuan'))];
+                const [unit, target] = [field('satuanasal'), field('satuantujuan')];
+                row.querySelector('[data-reverse]').textContent = from > 0 && to > 0 && unit && target
+                    ? `1 ${target} = ${(from / to).toLocaleString('id-ID', { maximumFractionDigits: 4 })} ${unit}`
+                    : '-';
+            });
 
             form.addEventListener('click', (event) => {
                 const add = event.target.closest('[data-add]');

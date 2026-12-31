@@ -72,6 +72,14 @@ class ItemTest extends TestCase
         $this->assertDatabaseCount('msitem', 1);
     }
 
+    public function test_the_edit_page_shows_the_automatic_reverse_conversion(): void
+    {
+        $this->signIn();
+        $this->post(route('items.store'), $this->input());
+
+        $this->get(route('items.edit', 'PMTRKLCHRY'))->assertOk()->assertSee('1 BOTOL = 0,0104 BOX');
+    }
+
     public function test_an_item_is_stored_with_a_consonant_code_units_and_both_conversion_directions(): void
     {
         $this->signIn();
@@ -112,7 +120,7 @@ class ItemTest extends TestCase
             ->assertJson(['code' => 'PMT2', 'duplicate' => null]);
         $this->get(route('items.show', 'PMTRKLCHRY'))
             ->assertOk()
-            ->assertSeeText(['PRODUK JUAL', '1301 - AKUN 1301', 'BOTOL (utama), BOX', '1 BOX = 96 BOTOL']);
+            ->assertSeeText(['PRODUK JUAL', '1301 - AKUN 1301', 'BOTOL', 'Ya', 'BOX', '1 BOX', '96 BOTOL']);
 
         $this->post(route('items.store'), $this->input(['namaitem' => 'PIMTRAKOL CHERRY BARU', 'kodeitem' => 'pmt2']));
 

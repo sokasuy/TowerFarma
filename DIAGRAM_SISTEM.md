@@ -125,6 +125,8 @@ flowchart LR
     hpp[("trhpp")] --> p8
     hppd[("trhppdetail")] --> p8
     p8 -- "daftar stok, HPP, pembuktian" --> user["Petugas"]
+    jurnal[("trjournaldetail, mscoa")] --> p9(["9. Lihat dan telusuri jurnal"])
+    p9 -- "jurnal per sumber, per no transaksi" --> user
 ```
 
 ## ERD
@@ -414,6 +416,7 @@ erDiagram
 | `FormMasterPabrik` | Pembelian > Master | `msmanufacturer`, `attachmentmaster` |
 | `FormPembelian` | Pembelian | `trpurchasing`, `trpurchasingdetail`, `trhutang`, `trtransactionmaterial`, `msitemexpirydate`, `trhpp`, `trhppdetail`, `trjournal`, `trjournaldetail`, `trperiodstatus`, `attachmentdokumen` |
 | `FormMasterCOA` | Akunting > Master | `mscoa` |
+| `FormJurnal` | Akunting | hanya lihat |
 | `FormPeriodStatus` | Akunting | `trperiodstatus`, `trhpp` |
 | `FormMasterUser` | Administrasi | `users` |
 | `FormMasterRole` | Administrasi | `msrole` |

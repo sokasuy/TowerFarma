@@ -37,6 +37,9 @@
                             <td>{{ $purchasing->cancel ? 'Dibatalkan' : 'Aktif' }}</td>
                             <td class="text-end text-nowrap">
                                 <a href="{{ route('purchasings.attachments.index', $purchasing) }}" class="btn btn-sm btn-outline-secondary">Lampiran</a>
+                                @can('FormJurnal', 'melihat')
+                                    <a href="{{ route('journals.show', ['no' => $purchasing->nofaktur]) }}" class="btn btn-sm btn-outline-secondary">Jurnal</a>
+                                @endcan
                                 <a href="{{ route('purchasings.edit', $purchasing) }}" class="btn btn-sm btn-outline-primary">{{ ! $purchasing->cancel && ! in_array($openPeriod->name($purchasing->tglfaktur->toDateString()), $closedPeriods, true) && auth()->user()->can('FormPembelian', 'memperbaharui') ? 'Ubah' : 'Lihat' }}</a>
                             </td>
                         </tr>

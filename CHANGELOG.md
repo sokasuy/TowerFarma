@@ -388,6 +388,17 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 
 - Kalau pembelian sudah dibayar (penuh atau sebagian), lampirannya tidak bisa dihapus atau diganti namanya; lampiran baru tetap bisa ditambah.
 
+### 10.48 WIB: form Jurnal dan telusur jurnal per transaksi (belum di-commit)
+
+- Menu baru Akunting > Jurnal (`FormJurnal`, hanya lihat): tabel jurnal dengan no dan nama akun, filter sumber transaksi, tanggal, dan pencarian.
+- Klik no transaksi (atau tombol Jurnal di Pembelian) menampilkan semua jurnal transaksi itu dari yang pertama beserta saldo per akun.
+- Aturan baru di `CLAUDE.md`: detail selalu ditampilkan berbentuk tabel. Usulan (belum disetujui): transaksi lanjutan menulis no dokumen asal di `notransaksi`.
+
+### 11.17 WIB: satuan dan konversi Master Item berbentuk tabel (belum di-commit)
+
+- Satuan dan konversi satuan di Master Item tampil sebagai tabel.
+- Konversi kebalikan yang dibuat otomatis ikut ditampilkan di kolom "Kebalikan (otomatis)".
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -431,8 +442,11 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 
 - 31 Desember: migrasi `create_attachmentdokumen_table` tidak mengubah apa pun (tabel `attachmentdokumen` sudah ada).
 
+- 31 Desember: migrasi `register_journal_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
+
 ## Hal yang masih terbuka
 
+- Usulan, belum diputuskan: menelusuri jurnal pembelian sampai pembayaran lewat `notransaksi` = no faktur di setiap baris jurnal pembayaran (baris kas/bank dipecah per faktur).
 - Pengirim `onboarding@resend.dev` hanya bisa mengirim ke email pemilik akun Resend; untuk penerima lain, verifikasi domain di Resend.
 - Sebagian pesan bawaan Laravel masih berbahasa Inggris.
 - Hak "menghapus" dipakai untuk lampiran dan batal pembelian; hak "mencetak" belum dipakai di web.
