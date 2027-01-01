@@ -38,6 +38,8 @@ class General extends Model
 
     public const UNIT = 'satuan';
 
+    public const BANK = 'bank & kas';
+
     protected $table = 'msgeneral';
 
     protected $primaryKey = 'rid';

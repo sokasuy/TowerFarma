@@ -284,6 +284,7 @@ return [
         ['text' => 'Akunting', 'icon' => 'bi bi-calculator', 'submenu' => [
             ['text' => 'Master', 'icon' => 'bi bi-folder', 'submenu' => [
                 ['text' => 'Master COA', 'url' => 'master-coa', 'icon' => 'bi bi-journal-text', 'can' => 'FormMasterCOA', 'active' => ['master-coa*']],
+                ['text' => 'Master Bank', 'url' => 'master-bank', 'icon' => 'bi bi-bank', 'can' => 'FormMasterBank', 'active' => ['master-bank*']],
             ]],
             ['text' => 'Jurnal', 'url' => 'jurnal', 'icon' => 'bi bi-journal-bookmark', 'can' => 'FormJurnal', 'active' => ['jurnal*']],
             ['text' => 'Period Status', 'url' => 'period-status', 'icon' => 'bi bi-calendar-check', 'can' => 'FormPeriodStatus', 'active' => ['period-status*']],

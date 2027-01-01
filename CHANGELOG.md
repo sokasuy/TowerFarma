@@ -23,7 +23,8 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Form Stok di menu Inventory: hanya lihat, stok per item dan gudang.
 - Form Pembelian (`trpurchasing`, `trpurchasingdetail`) di menu Pembelian: daftar, tambah, dan ubah; sekaligus mengisi hutang (`trhutang`), stok (`trtransactionmaterial`), dan HPP rata-rata bulanan (`trhpp`, `trhppdetail`) yang membawa stok dan HPP bulan sebelumnya. Barang stok wajib diisi tgl expired (`msitemexpirydate`).
 - Pembelian otomatis membuat jurnal (`trjournal`, `trjournaldetail`) dan status periode (`trperiodstatus`), dan bisa dibatalkan selama belum dibayar. Faktur bisa diberi potongan (akun 5202).
-- Lampiran file di Master Karyawan, Item, Supplier, dan Pabrik (`attachmentmaster`) serta di Pembelian (`attachmentdokumen`).
+- Master Bank (`msbank`) ada di Akunting > Master.
+- Lampiran file di Master Karyawan, Item, Supplier, Pabrik, dan Bank (`attachmentmaster`) serta di Pembelian (`attachmentdokumen`).
 - Akses setiap form mengikuti Master Role Right sesuai role user yang login; `superuser` selalu punya semua hak.
 - Reset password lewat email hanya untuk superuser.
 - Menu sidebar dikelompokkan dalam dropdown; web memakai ikon Apotek Tower Farma.
@@ -399,6 +400,31 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Satuan dan konversi satuan di Master Item tampil sebagai tabel.
 - Konversi kebalikan yang dibuat otomatis ikut ditampilkan di kolom "Kebalikan (otomatis)", dengan warna baris yang sama dengan kolom lain.
 
+### 1 Januari 2027
+
+### 18.26 WIB: Master Bank (belum di-commit)
+
+- Form Master Bank di Akunting > Master, dengan lampiran. Form: `FormMasterBank`.
+- Registry ID otomatis dari 3 digit depan dan 3 digit belakang no rekening, dan harus unik. No rekening disimpan sebagai angka saja, minimal 6 digit.
+- Nama bank dipilih dari Master General kategori `bank & kas`, dengan huruf besar kecil sesuai sumbernya.
+- Akun bank: kelompok ASET nomor 11xx. Akun bank charge: hanya 6502, boleh kosong.
+- Mendiscontinue akun yang dipakai Master Bank menampilkan peringatan.
+- Hasil review: migrasi `register_master_bank_form` kini mengisi `submenucode` = `mnSubMaster` seperti form master lain. Hanya berlaku untuk instalasi baru; baris di database yang sudah ada belum diubah.
+
+### 18.40 WIB: agent review untuk bug dan celah keamanan (belum di-commit)
+
+- `.claude/agents/review.md`: subagent `review` (Opus 5.6) memeriksa bug dan celah keamanan, memperbaiki temuan yang jelas, dan hanya melaporkan temuan aturan bisnis.
+- `CLAUDE.md`: aturan kapan `review` dijalankan (login, role dan hak, lampiran, stok, jurnal, HPP, periode, route atau form baru). Dibuat di branch `chore/claude-review-agent`.
+
+### 19.31 WIB: Registry ID bank unik dan tetap (belum di-commit)
+
+- Database menolak `registryidbank` kembar (unique index).
+- Saat tambah bank, Registry ID tetap otomatis 3+3 digit. Kalau sudah dipakai bank lain, muncul peringatan dan ID bisa diketik sendiri.
+- Registry ID tidak berubah setelah bank dibuat, sehingga ganti no rekening tidak memindahkan folder lampiran.
+- No rekening yang sama di bank yang sama ditolak dengan pesan di form.
+- Hasil review: Registry ID yang sudah diketik tidak lagi tertimpa pratinjau saat no rekening diubah lalu dikembalikan.
+- Dikonfirmasi: akun bank tetap ASET 11xx dan akun bank charge tetap 6502.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -443,6 +469,9 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - 31 Desember: migrasi `create_attachmentdokumen_table` tidak mengubah apa pun (tabel `attachmentdokumen` sudah ada).
 
 - 31 Desember: migrasi `register_journal_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
+
+- 1 Januari 2027: migrasi `create_msbank_table` tidak mengubah apa pun (tabel `msbank` sudah ada). Migrasi `register_master_bank_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
+- 1 Januari 2027: migrasi `add_unique_registryidbank_to_msbank` menambah unique index `msbank_registryidbank_unique` pada `msbank.registryidbank`. Aplikasi desktop tidak bisa lagi menyimpan ID kembar.
 
 ## Hal yang masih terbuka
 

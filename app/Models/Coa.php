@@ -33,6 +33,8 @@ class Coa extends Model
     /** Form master yang menyimpan no akun. Form master baru yang memakai akun wajib didaftarkan di sini. */
     private const USED_BY = [
         'Master Item' => [Item::class, 'noakunpersediaan'],
+        'Master Bank (akun bank)' => [Bank::class, 'bankaccount'],
+        'Master Bank (akun bank charge)' => [Bank::class, 'bankcharge'],
     ];
 
     protected $table = 'mscoa';
@@ -64,6 +66,26 @@ class Coa extends Model
 
         // Operator + mempertahankan key angka; spread akan menomorinya ulang.
         return $current === null ? $choices : $choices + [$current => $current];
+    }
+
+    /**
+     * Akun bank di Master Bank: kelompok ASET nomor 11xx.
+     *
+     * @return array<int|string, string>
+     */
+    public static function bankChoices(?string $current = null): array
+    {
+        return self::transactionChoices(fn ($query) => $query->where('kelompok', 'ASET')->where('noakun', 'like', '11%'), array_filter([$current]));
+    }
+
+    /**
+     * Akun biaya bank di Master Bank: untuk saat ini hanya 6502.
+     *
+     * @return array<int|string, string>
+     */
+    public static function bankChargeChoices(?string $current = null): array
+    {
+        return self::transactionChoices(fn ($query) => $query->where('noakun', '6502'), array_filter([$current]));
     }
 
     /**

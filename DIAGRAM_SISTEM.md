@@ -39,7 +39,7 @@ flowchart LR
     d2[("msrole, msroleright, msformlist")]
     d3[("msemployee, msgeneral, msbranch")]
     d4[("msitem, msitemunit, msconversionunit")]
-    d5[("mswarehouse, mssupplier, msmanufacturer, mscoa")]
+    d5[("mswarehouse, mssupplier, msmanufacturer, mscoa, msbank")]
     d6[("attachmentmaster, attachmentdokumen")]
     d8[("trpurchasing")]
     d7[("trtransactionmaterial, msitemexpirydate")]
@@ -212,11 +212,14 @@ erDiagram
     msitem ||--o{ msconversionunit : "kodeitem"
     msitem ||--o{ msitemexpirydate : "kodeitem"
     mscoa ||--o{ msitem : "noakun = noakunpersediaan"
+    mscoa ||--o{ msbank : "noakun = bankaccount, bankcharge"
     msgeneral ||--o{ msitem : "kode tipe, kategori, jenis"
+    msgeneral ||--o{ msbank : "keterangan = bankname"
     msitem ||--o{ attachmentmaster : "kodeitem = kode"
     msemployee ||--o{ attachmentmaster : "idk = kode"
     mssupplier ||--o{ attachmentmaster : "kodesupplier = kode"
     msmanufacturer ||--o{ attachmentmaster : "namapabrik = kode"
+    msbank ||--o{ attachmentmaster : "registryidbank = kode"
     trpurchasing ||--o{ attachmentdokumen : "nofaktur = nodokumen"
 
     msitem {
@@ -256,6 +259,14 @@ erDiagram
         bool debit
         bool kredit
         bool discontinue
+    }
+    msbank {
+        str registryidbank UK
+        str bankname PK
+        str norekening PK
+        str namapemilik
+        str bankaccount
+        str bankcharge
     }
     mssupplier {
         str kodesupplier
@@ -416,6 +427,7 @@ erDiagram
 | `FormMasterPabrik` | Pembelian > Master | `msmanufacturer`, `attachmentmaster` |
 | `FormPembelian` | Pembelian | `trpurchasing`, `trpurchasingdetail`, `trhutang`, `trtransactionmaterial`, `msitemexpirydate`, `trhpp`, `trhppdetail`, `trjournal`, `trjournaldetail`, `trperiodstatus`, `attachmentdokumen` |
 | `FormMasterCOA` | Akunting > Master | `mscoa` |
+| `FormMasterBank` | Akunting > Master | `msbank`, `attachmentmaster` |
 | `FormJurnal` | Akunting | hanya lihat |
 | `FormPeriodStatus` | Akunting | `trperiodstatus`, `trhpp` |
 | `FormMasterUser` | Administrasi | `users` |

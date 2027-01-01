@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\RoleRightController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\BankController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CoaController;
 use App\Http\Controllers\DashboardController;
@@ -54,6 +55,7 @@ Route::middleware(['auth'])->group(function () {
         'master-supplier' => [SupplierController::class, 'suppliers', 'supplier', 'FormMasterSupplier'],
         'master-pabrik' => [ManufacturerController::class, 'manufacturers', 'manufacturer', 'FormMasterPabrik'],
         'master-coa' => [CoaController::class, 'coa', 'coa', 'FormMasterCOA'],
+        'master-bank' => [BankController::class, 'banks', 'bank', 'FormMasterBank'],
         'pembelian' => [PurchasingController::class, 'purchasings', 'purchasing', 'FormPembelian'],
         'master-role-right' => [RoleRightController::class, 'role-rights', 'roleRight', 'FormMasterRoleRight'],
         'master-form-list' => [FormListController::class, 'form-lists', 'formList', 'FormMasterFormList'],

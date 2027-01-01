@@ -34,6 +34,7 @@ class Attachment extends Model
      * Elemen ke-6 (jenisdokumen) menandai pemilik yang lampirannya di attachmentdokumen.
      */
     public const OWNERS = [
+        'bank' => [Bank::class, 'master-bank', 'banks', 'FormMasterBank', 'registryidbank'],
         'employee' => [Employee::class, 'employees', 'employees', 'FormMasterKaryawan', 'idk'],
         'item' => [Item::class, 'master-item', 'items', 'FormMasterItem', 'kodeitem'],
         'supplier' => [Supplier::class, 'master-supplier', 'suppliers', 'FormMasterSupplier', 'kodesupplier'],
