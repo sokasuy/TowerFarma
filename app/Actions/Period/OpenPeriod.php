@@ -2,6 +2,7 @@
 
 namespace App\Actions\Period;
 
+use App\Actions\Payment\SavePayment;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -37,7 +38,7 @@ class OpenPeriod
     {
         $monthEnd = CarbonImmutable::parse($date)->endOfMonth()->toDateString();
 
-        if (! $this->exists($source, $date) && $this->laterActivity($monthEnd) !== []) {
+        if (! $this->exists($source, $date) && $this->laterActivity($monthEnd, $source) !== []) {
             $this->create($source, $date, 'CLOSED', $userid);
         }
     }
@@ -45,11 +46,16 @@ class OpenPeriod
     /**
      * Transaksi sesudah tanggal itu yang HPP-nya sudah memakai periode sebelumnya: faktur pembelian yang
      * tidak dibatalkan, dan stok yang tidak net 0 dalam satu bulan (cancel di bulan yang sama net 0).
+     * Periode pembayaran hanya melihat pembayaran (laterPayments).
      *
-     * @return list<string> paling banyak 5 faktur, ditambah bulan yang punya baris stok
+     * @return list<string> paling banyak 5 faktur atau pembayaran, ditambah bulan yang punya baris stok
      */
-    public function laterActivity(string $date): array
+    public function laterActivity(string $date, string $source): array
     {
+        if ($source === SavePayment::SOURCE) {
+            return $this->laterPayments($date);
+        }
+
         $invoices = DB::table('trpurchasing')->where('cancel', false)->whereDate('tglfaktur', '>', $date)
             ->orderBy('tglfaktur')->limit(5)->pluck('nofaktur');
         // Per baris sumber per bulan: cancel di bulan lain tetap terhitung walaupun totalnya 0.
@@ -60,6 +66,26 @@ class OpenPeriod
             ->map(fn ($rows): string => 'stok '.$this->name($rows->first()->tanggal))->unique();
 
         return array_values([...$invoices->all(), ...$months->all()]);
+    }
+
+    /**
+     * Periode pembayaran berdiri sendiri, tidak terpengaruh pembelian atau stok. Penghalangnya pembayaran
+     * yang punya tanggal bayar, pelunasan, kerugian, atau cancel sesudah periode itu; yang dibatalkan di
+     * bulannya sendiri tidak dihitung.
+     *
+     * @return list<string> paling banyak 5 no pembayaran
+     */
+    private function laterPayments(string $date): array
+    {
+        return array_values(DB::table('trpayment')
+            ->where(fn ($query) => $query
+                ->whereDate('tglpembayaran', '>', $date)
+                ->orWhereDate('tglcancel', '>', $date)
+                ->orWhereDate('tglkerugian', '>', $date)
+                ->orWhereIn('nopembayaran', DB::table('trpaymentdetail')->select('nopembayaran')->whereDate('tglpelunasanfaktur', '>', $date)->orWhereDate('tglcancel', '>', $date)))
+            ->orderBy('tglpembayaran')->get(['nopembayaran', 'tglpembayaran', 'cancel', 'tglcancel'])
+            ->reject(fn (object $row): bool => $row->cancel && $this->name($row->tglcancel) === $this->name($row->tglpembayaran))
+            ->take(5)->pluck('nopembayaran')->all());
     }
 
     private function exists(string $source, string $date): bool
@@ -103,12 +129,17 @@ class OpenPeriod
             ->orderBy('perioddatestart')->pluck('periodname')->all());
     }
 
-    /** Akhir periode OPEN paling baru; null kalau belum ada. */
-    public function latestOpenEnd(string $source): ?string
+    /**
+     * Periode OPEN untuk peringatan di form: menyimpan tanggal di bulan sesudahnya akan menutupnya.
+     *
+     * @return array<string, string> tanggal awal => nama periode
+     */
+    public function openStarts(string $source): array
     {
-        $end = DB::table('trperiodstatus')->where('trxsource', $source)->where('periodstatus', 'OPEN')->max('perioddateend');
-
-        return $end === null ? null : substr((string) $end, 0, 10);
+        return DB::table('trperiodstatus')->where('trxsource', $source)->where('periodstatus', 'OPEN')
+            ->orderBy('perioddatestart')->get(['perioddatestart', 'periodname'])
+            ->mapWithKeys(fn (object $row): array => [substr((string) $row->perioddatestart, 0, 10) => $row->periodname])
+            ->all();
     }
 
     public function name(string $date): string

@@ -16,6 +16,8 @@ class PurchasingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Tanggal faktur tidak boleh melebihi hari ini.
+        $this->travelTo('2027-03-31');
 
         foreach ([['1301', 'ASET', 'DETAIL'], ['2100', 'KEWAJIBAN', 'HEADER'], ['2102', 'KEWAJIBAN', 'DETAIL'], ['5101', 'HPP', 'DETAIL'],
             ['5201', 'HPP', 'DETAIL'], ['6101', 'BEBAN OPERASIONAL', 'DETAIL'], ['7101', 'NON-OPERASIONAL', 'DETAIL'], ['7201', 'NON-OPERASIONAL', 'DETAIL'], ['5202', 'HPP', 'DETAIL']] as [$number, $group, $type]) {
@@ -232,6 +234,17 @@ class PurchasingTest extends TestCase
         $this->assertDatabaseCount('trhutang', 1);
     }
 
+    public function test_future_invoice_dates_and_payment_like_numbers_are_refused(): void
+    {
+        $this->signIn();
+        $this->travelTo('2026-12-10');
+
+        $this->post(route('purchasings.store'), $this->input(['tglfaktur' => '2026-12-11']))->assertSessionHasErrors('tglfaktur');
+        $this->post(route('purchasings.store'), $this->input(['nofaktur' => 'pay2612100001']))->assertSessionHasErrors('nofaktur');
+        $this->assertDatabaseCount('trpurchasing', 0);
+        $this->buy(['nofaktur' => 'PAY-2612100001']);
+    }
+
     public function test_a_new_period_is_open_and_an_old_month_behind_transactions_is_closed(): void
     {
         $this->signIn();
@@ -357,14 +370,18 @@ class PurchasingTest extends TestCase
         $this->assertDatabaseMissing('trhutang', ['nofaktur' => $old->nofaktur]);
     }
 
-    public function test_a_closed_invoice_can_be_cancelled_into_an_open_period_that_is_still_ahead(): void
+    public function test_a_cancel_date_cannot_be_after_today(): void
     {
         $this->signIn();
         DB::table('msroleright')->where('role', 'admin')->update(['menghapus' => true]);
-        $this->travelTo('2026-12-30');
         $old = $this->buy();
         $this->buy(['tglfaktur' => '2027-01-05']);
+        $this->travelTo('2027-01-04');
 
+        $this->delete(route('purchasings.destroy', $old), ['tglcancel' => '2027-01-05', 'konfirmasi' => '1'])->assertSessionHasErrors('tglcancel');
+        $this->assertFalse($old->fresh()->cancel);
+
+        $this->travelTo('2027-01-05');
         $this->delete(route('purchasings.destroy', $old), ['tglcancel' => '2027-01-05', 'konfirmasi' => '1'])->assertSessionHasNoErrors();
 
         $this->assertTrue($old->fresh()->cancel);
@@ -468,7 +485,6 @@ class PurchasingTest extends TestCase
         $this->assertSame(2600.0, $this->hpp('DEC-26'));
 
         $kept = DB::table('trpurchasingdetail')->where('nofaktur', $second->nofaktur)->min('rid');
-        DB::table('trhutang')->where('nofaktur', $second->nofaktur)->update(['nominalbayar' => 500]);
         $this->put(route('purchasings.update', $second), $this->input([
             'tglfaktur' => '2027-01-05',
             'lines' => [$this->line(['rid' => $kept, 'qty' => '5', 'harga' => '3000'])],
@@ -480,11 +496,13 @@ class PurchasingTest extends TestCase
         $this->assertDatabaseCount('trpurchasingdetail', 2);
         $this->assertDatabaseCount('trtransactionmaterial', 2);
         $this->assertDatabaseHas('trpurchasingdetail', ['rid' => $kept, 'total' => 15000]);
-        $this->assertDatabaseHas('trhutang', ['nofaktur' => $second->nofaktur, 'nominalfaktur' => 15000, 'nominalbayar' => 500]);
+        $this->assertDatabaseHas('trhutang', ['nofaktur' => $second->nofaktur, 'nominalfaktur' => 15000, 'sisafaktur' => 15000]);
         $this->assertSame($second->nofaktur, $second->fresh()->nofaktur);
 
+        DB::table('trhutang')->where('nofaktur', $second->nofaktur)->update(['nominalbayar' => 500]);
         $this->put(route('purchasings.update', $second), $this->input(['tglfaktur' => '2027-01-05', 'lines' => [$this->line(['rid' => $kept, 'qty' => '1', 'harga' => '100'])]]))
-            ->assertSessionHasErrors('lines');
+            ->assertSessionHasErrors('cancel');
+        $this->get(route('purchasings.edit', $second))->assertSee('sudah dibayar')->assertDontSee('Simpan')->assertDontSee('Batalkan faktur');
         $this->assertDatabaseHas('trhutang', ['nofaktur' => $second->nofaktur, 'nominalfaktur' => 15000]);
         $this->assertSame(1666.67, $this->hpp('JAN-27'));
     }
@@ -522,5 +540,73 @@ class PurchasingTest extends TestCase
             'unit of another item' => [[], ['satuan' => 'KALI'], 'lines.0.satuan'],
             'unit without conversion' => [[], ['satuan' => 'DUS'], 'lines'],
         ];
+    }
+
+    public function test_only_one_user_edits_a_purchase_at_a_time(): void
+    {
+        $this->signIn();
+        $purchasing = $this->buy();
+        $this->get(route('purchasings.edit', $purchasing))->assertOk()->assertSee('data-edit-lock', false);
+
+        $this->actingAs(User::factory()->admin()->create(['name' => 'Budi']));
+        $this->get(route('purchasings.edit', $purchasing))->assertOk()->assertSee('sedang dibuka untuk diubah oleh Sari');
+        $this->put(route('purchasings.update', $purchasing), $this->input(['nofaktur' => $purchasing->nofaktur]))->assertSessionHasErrors('cancel');
+    }
+
+    public function test_a_stale_page_cannot_be_resubmitted_over_a_newer_save(): void
+    {
+        $this->signIn();
+        $purchasing = $this->buy();
+        $edit = route('purchasings.edit', $purchasing);
+        $update = fn (string $token, array $line) => $this->from($edit)->put(route('purchasings.update', $purchasing), $this->input(['token_edit' => $token, 'lines' => [$this->line($line)]]));
+
+        $stale = $this->get($edit)->viewData('lockToken');
+        $update($stale, ['qty' => '20'])->assertSessionHasNoErrors();
+
+        // Ditolak tanpa mengembalikan isian basi; halaman berikutnya menampilkan data yang tersimpan.
+        $update($stale, ['qty' => '30'])->assertRedirect($edit)->assertSessionHasErrors('cancel')->assertSessionMissing('_old_input');
+        $this->assertEquals(20, $this->get($edit)->viewData('lineRows')[0]['qty']);
+
+        // Isian basi yang gagal validasi tetap memakai token lama, jadi halamannya hanya bisa dilihat.
+        $update($stale, ['qty' => '-1'])->assertSessionHasErrors('lines.0.qty');
+        $this->get($edit)->assertOk()->assertSee('sudah diubah sesudah halaman dibuka')->assertDontSee('>Simpan<', false);
+    }
+
+    public function test_date_and_supplier_are_locked_once_the_invoice_has_payment_history(): void
+    {
+        $this->signIn();
+        $purchasing = $this->buy();
+        DB::table('mssupplier')->insert(['kodesupplier' => 'KF', 'namasupplier' => 'KIMIA', 'userid' => 'x']);
+        DB::table('trpaymentdetail')->insert(['nopembayaran' => 'PAY2612100001', 'nofaktur' => $purchasing->nofaktur, 'nominalfaktur' => 1, 'tglpelunasanfaktur' => '2026-12-11', 'cancel' => true, 'userid' => 'x']);
+        $input = fn (array $change) => $this->input(['nofaktur' => $purchasing->nofaktur, ...$change]);
+
+        $this->put(route('purchasings.update', $purchasing), $input(['tglfaktur' => '2026-12-12']))->assertSessionHasErrors('tglfaktur');
+        $this->put(route('purchasings.update', $purchasing), $input(['kodesupplier' => 'KF']))->assertSessionHasErrors('kodesupplier');
+        $this->put(route('purchasings.update', $purchasing), $input([]))->assertSessionHasNoErrors();
+        $this->get(route('purchasings.edit', $purchasing))->assertOk()->assertSee('Punya riwayat pembayaran')->assertDontSee('KIMIA');
+    }
+
+    public function test_only_a_user_with_an_action_button_locks_the_purchase(): void
+    {
+        $this->signIn();
+        $purchasing = $this->buy();
+        DB::table('msroleright')->insert([
+            ['role' => 'kasir', 'formname' => 'FormPembelian', 'melihat' => true, 'menghapus' => false],
+            ['role' => 'gudang', 'formname' => 'FormPembelian', 'melihat' => true, 'menghapus' => true],
+        ]);
+
+        $this->actingAs(User::factory()->create(['role' => 'kasir', 'name' => 'Lihat']));
+        $this->get(route('purchasings.edit', $purchasing))->assertOk()->assertDontSee('data-edit-lock', false);
+        $this->post(route('purchasings.lock', $purchasing), ['token' => '0-x'])->assertForbidden();
+
+        // Hanya boleh menghapus: punya tombol Batalkan, jadi ikut mengunci.
+        $this->actingAs(User::factory()->create(['role' => 'gudang', 'name' => 'Gudang']));
+        $this->get(route('purchasings.edit', $purchasing))->assertOk()->assertSee('data-edit-lock', false)->assertDontSee('sedang dibuka');
+
+        // Periode CLOSED tanpa hak menghapus: tidak ada tombol aksi.
+        DB::table('msroleright')->where('role', 'admin')->update(['menghapus' => false]);
+        DB::table('trperiodstatus')->update(['periodstatus' => 'CLOSED']);
+        $this->actingAs(User::factory()->admin()->create(['name' => 'Budi']));
+        $this->get(route('purchasings.edit', $purchasing))->assertOk()->assertDontSee('data-edit-lock', false)->assertDontSee('sedang dibuka');
     }
 }

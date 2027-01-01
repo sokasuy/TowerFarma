@@ -70,13 +70,16 @@ class BankController extends Controller
     private function form(?Bank $bank): View
     {
         $oldNumber = old('norekening');
+        $used = (bool) $bank?->isUsed();
+        $accounts = Coa::bankChoices($bank?->bankaccount);
 
         return view('banks.form', [
             'bank' => $bank,
             // Registry ID baru bisa diketik setelah hitungan otomatisnya ternyata sudah dipakai.
             'registryIdTaken' => ! $bank && is_string($oldNumber) && Bank::registryIdTaken(Bank::registryId(Bank::accountDigits($oldNumber))),
             'bankNames' => BranchRequest::choices(General::BANK, $bank?->bankname),
-            'bankAccounts' => Coa::bankChoices($bank?->bankaccount),
+            'bankAccounts' => $used ? array_intersect_key($accounts, [$bank->bankaccount => true]) : $accounts,
+            'accountUsed' => $used,
             'chargeAccounts' => Coa::bankChargeChoices($bank?->bankcharge),
         ]);
     }

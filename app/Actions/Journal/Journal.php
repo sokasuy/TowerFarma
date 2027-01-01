@@ -16,7 +16,7 @@ class Journal
 {
     /**
      * Buat jurnal, atau ganti baris jurnal yang nomornya sudah ada. Sisi debit/kredit mengikuti
-     * saldo default akun di mscoa. Baris bernilai 0 dilewati; jurnal tanpa baris dihapus.
+     * saldo default akun di mscoa; nilai negatif (saldo berkurang) masuk ke sisi sebaliknya. Baris bernilai 0 dilewati; jurnal tanpa baris dihapus.
      *
      * @param  list<array{noakun: string, amount: BigDecimal, notransaksi: string, deskripsitransaksi: string, trxsource: string, trxsourcetable: string, trxsourcetablerid: int}>  $rows
      */
@@ -35,14 +35,16 @@ class Journal
                 throw ValidationException::withMessages(['lines' => "Akun {$code} belum punya saldo default debit atau kredit di Master COA."]);
             }
 
-            $debit = $account->debit ? $debit->plus($amount) : $debit;
-            $credit = $account->kredit ? $credit->plus($amount) : $credit;
+            $isDebit = $amount->isNegative() ? $account->kredit : $account->debit;
+            $amount = $amount->abs();
+            $debit = $isDebit ? $debit->plus($amount) : $debit;
+            $credit = $isDebit ? $credit : $credit->plus($amount);
 
             unset($row['amount']);
             $lines[] = [
                 ...$row,
-                'debit' => (string) ($account->debit ? $amount : BigDecimal::zero()),
-                'kredit' => (string) ($account->kredit ? $amount : BigDecimal::zero()),
+                'debit' => (string) ($isDebit ? $amount : BigDecimal::zero()),
+                'kredit' => (string) ($isDebit ? BigDecimal::zero() : $amount),
                 'journaldate' => $date,
                 'tgltransaksi' => $date,
                 'userid' => $userid,

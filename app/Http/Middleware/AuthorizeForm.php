@@ -18,7 +18,8 @@ class AuthorizeForm
     public function handle(Request $request, Closure $next, string $formName): Response
     {
         $right = match (Str::afterLast((string) $request->route()?->getName(), '.')) {
-            'index', 'show', 'edit' => 'melihat',
+            // Kunci edit: controller-nya masih mensyaratkan hak memperbaharui atau menghapus.
+            'index', 'show', 'edit', 'lock' => 'melihat',
             'create', 'store' => 'menambah',
             'destroy' => 'menghapus',
             'print' => 'mencetak',

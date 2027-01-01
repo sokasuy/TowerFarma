@@ -20,7 +20,7 @@ flowchart LR
     db[("PostgreSQL is_towerfarma")]
 
     admin -- "user, role, hak akses" --> web
-    petugas -- "data master, lampiran, pembelian, lampiran faktur, cancel" --> web
+    petugas -- "data master, lampiran, pembelian, pembayaran, lampiran faktur, cancel" --> web
     web -- "daftar, stok, HPP" --> petugas
     web -- "email reset password (superuser)" --> email
     web <--> db
@@ -102,6 +102,20 @@ flowchart LR
     p5 -- "item yang berubah" --> p7(["7. Hitung HPP bulanan"])
 ```
 
+## DFD level 1: pembayaran hutang
+
+```mermaid
+flowchart LR
+    user["Petugas"] -- "faktur, nominal, bank/kas" --> p10(["10. Simpan atau cancel pembayaran"])
+    master[("msbank, mscoa, mssupplier")] --> p10
+    beli[("trpurchasing")] -- "akun hutang, tgl faktur" --> p10
+    periode[("trperiodstatus")] <--> p10
+    p10 <-- "sisa faktur; tambah atau kembalikan nominalbayar" --> hutang[("trhutang")]
+    p10 --> bayar[("trpayment, trpaymentdetail")]
+    p10 -- "jurnal bayar, pelunasan (1203), kerugian (7203), atau balik saat cancel" --> jurnal[("trjournal, trjournaldetail")]
+    user -- "potong sisa ke faktur lain, atau catat kerugian" --> p10
+```
+
 ## DFD level 1: periode dan HPP
 
 ```mermaid
@@ -109,6 +123,7 @@ flowchart LR
     user["Petugas"] -- "OPEN / CLOSED" --> p6(["6. Period Status"])
     stok[("trtransactionmaterial")] -- "cek transaksi sesudahnya" --> p6
     beli[("trpurchasing")] -- "cek transaksi sesudahnya" --> p6
+    bayar[("trpayment")] -- "periode pembayaran: hanya cek pembayaran" --> p6
     p6 <--> periode[("trperiodstatus")]
     p6 -- "periode ditutup" --> p7(["7. Hitung HPP bulanan"])
     hppd[("trhppdetail")] --> p7
@@ -303,6 +318,10 @@ erDiagram
     mswarehouse ||--o{ trpurchasing : "kodecabang + kodegudang"
     trpurchasing ||--|{ trpurchasingdetail : "nofaktur"
     trpurchasing ||--o| trhutang : "nofaktur"
+    trpayment ||--|{ trpaymentdetail : "nopembayaran"
+    trhutang ||--o{ trpaymentdetail : "nofaktur"
+    msbank ||--o{ trpayment : "registryidbank"
+    mssupplier ||--o{ trpayment : "kodesupplier"
     trpurchasing ||--o{ msitemexpirydate : "nofaktur"
     msitem ||--o{ trpurchasingdetail : "kodeitem"
     msmanufacturer ||--o{ trpurchasingdetail : "namapabrik"
@@ -341,6 +360,28 @@ erDiagram
         date tglfaktur
         num nominalfaktur
         num nominalbayar
+        num sisafaktur
+    }
+    trpayment {
+        str nopembayaran
+        date tglpembayaran
+        str registryidbank
+        str kodesupplier "satu pembayaran satu supplier"
+        num nominalpembayaran "uang yang dibayarkan"
+        num nominalkerugian
+        date tglkerugian
+        bool cancel
+        date tglcancel
+        str keterangancancel
+    }
+    trpaymentdetail {
+        str nopembayaran
+        str nofaktur
+        num nominalfaktur "nominal yang dibayar"
+        date tglpelunasanfaktur
+        bool cancel "potongan dibatalkan"
+        date tglcancel
+        str keterangancancel
     }
     trtransactionmaterial {
         date tanggal
@@ -384,6 +425,8 @@ erDiagram
     mscoa ||--o{ trpurchasingdetail : "noakun = noakundistribusi"
     trpurchasing ||--o{ trjournaldetail : "baris hutang dan potongan"
     trpurchasingdetail ||--o{ trjournaldetail : "baris barang"
+    trpaymentdetail ||--o{ trjournaldetail : "baris hutang"
+    trpayment ||--o{ trjournaldetail : "baris bank/kas"
     msformlist ||--o{ trperiodstatus : "formname = trxsource"
 
     trjournal {
@@ -426,6 +469,7 @@ erDiagram
 | `FormMasterSupplier` | Pembelian > Master | `mssupplier`, `attachmentmaster` |
 | `FormMasterPabrik` | Pembelian > Master | `msmanufacturer`, `attachmentmaster` |
 | `FormPembelian` | Pembelian | `trpurchasing`, `trpurchasingdetail`, `trhutang`, `trtransactionmaterial`, `msitemexpirydate`, `trhpp`, `trhppdetail`, `trjournal`, `trjournaldetail`, `trperiodstatus`, `attachmentdokumen` |
+| `FormPembayaran` | Pembelian | `trpayment`, `trpaymentdetail`, `trhutang`, `trjournal`, `trjournaldetail`, `trperiodstatus` |
 | `FormMasterCOA` | Akunting > Master | `mscoa` |
 | `FormMasterBank` | Akunting > Master | `msbank`, `attachmentmaster` |
 | `FormJurnal` | Akunting | hanya lihat |

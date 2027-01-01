@@ -180,4 +180,17 @@ class BankTest extends TestCase
         $this->assertSame(['Master Bank (akun bank)'], Coa::findOrFail('1105')->usedBy());
         $this->assertSame(['Master Bank (akun bank charge)'], Coa::findOrFail('6502')->usedBy());
     }
+
+    public function test_the_account_of_a_bank_used_by_a_transaction_cannot_change(): void
+    {
+        $this->signIn();
+        $bank = $this->bank();
+        DB::table('mscoa')->insert(['noakun' => '1199', 'namaakun' => 'BANK LAIN', 'kelompok' => 'ASET', 'tipe' => 'DETAIL', 'debit' => true, 'kredit' => false, 'userid' => 'x']);
+        DB::table('trpayment')->insert(['nopembayaran' => 'PAY2612100001', 'tglpembayaran' => '2026-12-10', 'registryidbank' => $bank->registryidbank, 'kodesupplier' => 'DX', 'nominalpembayaran' => 1, 'cancel' => true, 'userid' => 'x']);
+        $input = [...self::VALID, 'norekening' => $bank->norekening, 'bankaccount' => '1199'];
+
+        $this->put(route('banks.update', $bank), $input)->assertSessionHasErrors('bankaccount');
+        $this->get(route('banks.edit', $bank))->assertOk()->assertSee('akun bank tidak bisa diganti')->assertDontSee('BANK LAIN');
+        $this->put(route('banks.update', $bank), [...$input, 'bankaccount' => $bank->bankaccount])->assertSessionHasNoErrors();
+    }
 }

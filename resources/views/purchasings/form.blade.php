@@ -1,18 +1,27 @@
 @php
     $cancelled = (bool) $purchasing?->cancel;
-    $readonly = $purchasing && ($cancelled || $periodClosed || ! auth()->user()->can('FormPembelian', 'memperbaharui'));
-    $lineRows = old('_token') !== null && old('_method') !== 'DELETE' ? (array) old('lines', []) : $lineRows;
+    $readonly = $purchasing && ($cancelled || $paid || $periodClosed || $lockedBy || ! auth()->user()->can('FormPembelian', 'memperbaharui'));
+    $lineRows = ! $readonly && old('_token') !== null && old('_method') !== 'DELETE' ? (array) old('lines', []) : $lineRows;
     $warehouse = (string) old('kodegudang', $purchasing?->kodegudang);
 @endphp
 @extends('layouts.app', ['title' => $readonly ? 'Lihat pembelian' : ($purchasing ? 'Ubah pembelian' : 'Tambah pembelian')])
 
 @section('body')
+    @if ($lockedBy)
+        <div class="alert alert-danger" role="alert">{{ $lockedBy }}</div>
+    @elseif ($lockToken)
+        @include('partials.edit-lock', ['lockUrl' => route('purchasings.lock', $purchasing)])
+    @endif
     @if ($cancelled)
         <div class="alert alert-warning" role="alert">Faktur ini sudah dibatalkan{{ $purchasing->tglcancel ? ' pada '.$purchasing->tglcancel->format('d-m-Y') : '' }}.{{ $purchasing->keterangancancel ? ' Keterangan: '.$purchasing->keterangancancel : '' }}</div>
     @endif
 
     @if ($periodClosed && ! $cancelled)
         <div class="alert alert-warning" role="alert">Periode faktur ini sudah CLOSED, jadi tidak bisa diubah.</div>
+    @endif
+
+    @if ($paid && ! $cancelled)
+        <div class="alert alert-warning" role="alert">Faktur ini sudah dibayar, jadi tidak bisa diubah atau dibatalkan. Batalkan pembayarannya dulu.</div>
     @endif
 
     @error('cancel')
@@ -24,6 +33,9 @@
     @endif
 
     <form action="{{ $purchasing ? route('purchasings.update', $purchasing) : route('purchasings.store') }}" method="post" id="purchasing-form">
+        @if ($purchasing)
+            <input type="hidden" name="token_edit" value="{{ $lockToken }}">
+        @endif
         @csrf
         @if ($purchasing)
             @method('PUT')
@@ -44,8 +56,13 @@
                         <x-field name="nofaktur" label="No faktur" maxlength="50" class="text-uppercase" placeholder="Kosongkan untuk dibuat sistem" />
                     @endif
                 </div>
-                <div class="col-md-4"><x-field name="tglfaktur" label="Tanggal faktur" type="date" :value="$purchasing?->tglfaktur->toDateString() ?? \App\Models\Branch::today()" required /></div>
-                <div class="col-md-4"><x-select name="kodesupplier" label="Supplier" :options="$suppliers" :value="$purchasing?->kodesupplier" required /></div>
+                <div class="col-12">@include('periods.closing-warning')</div>
+                <div class="col-md-4"><x-field name="tglfaktur" label="Tanggal faktur" type="date" :value="$purchasing?->tglfaktur->toDateString() ?? \App\Models\Branch::today()" :max="\App\Models\Branch::today()" :readonly="$paymentHistory" data-period-date required /></div>
+                <div class="col-md-4"><x-select name="kodesupplier" label="Supplier" :options="$suppliers" :value="$purchasing?->kodesupplier" required />
+                    @if ($paymentHistory)
+                        <div class="form-text mt-n2 mb-3">Punya riwayat pembayaran: tanggal faktur dan supplier tidak bisa diubah.</div>
+                    @endif
+                </div>
                 <div class="col-md-4"><x-select name="kodecabang" label="Cabang" :options="$branches" :value="$purchasing?->kodecabang" required /></div>
                 <div class="col-md-4">
                     <div class="mb-3">
@@ -112,11 +129,12 @@
         @endif
     </form>
 
-    @if ($purchasing && ! $cancelled)
+    @if ($purchasing && ! $cancelled && ! $paid && ! $lockedBy)
         @can('FormPembelian', 'menghapus')
             <form action="{{ route('purchasings.destroy', $purchasing) }}" method="post" class="mb-4" onsubmit="return confirm('{{ $periodClosed ? 'PERINGATAN: periode faktur sudah CLOSED, cancel akan mengubah stok dan HPP di bulan tanggal cancel. ' : '' }}Batalkan faktur ini? Jurnal balik dibuat pada tanggal cancel dan hutangnya dihapus.')">
                 @csrf
                 @method('DELETE')
+                <input type="hidden" name="token_edit" value="{{ $lockToken }}">
                 @if ($periodClosed)
                     <div class="alert alert-danger" role="alert">
                         <strong>Peringatan:</strong> periode faktur ini sudah CLOSED, jadi cancel dilakukan di bulan lain. Stok dikeluarkan dan HPP berubah di bulan tanggal cancel, bulan faktur tidak diubah. Untuk barang stok, periode bulan faktur tidak bisa dibuka lagi sesudahnya.
@@ -129,7 +147,7 @@
                 @endif
                 <div class="row">
                     <div class="col-md-4">
-                        <x-field name="tglcancel" label="Tanggal cancel" type="date" :value="$periodClosed ? '' : $purchasing->tglfaktur->toDateString()" :min="$periodClosed ? $purchasing->tglfaktur->startOfMonth()->addMonth()->toDateString() : $purchasing->tglfaktur->toDateString()" :max="$periodClosed ? null : $purchasing->tglfaktur->endOfMonth()->toDateString()" required />
+                        <x-field name="tglcancel" label="Tanggal cancel" type="date" :value="$periodClosed ? '' : $purchasing->tglfaktur->toDateString()" :min="$periodClosed ? $purchasing->tglfaktur->startOfMonth()->addMonth()->toDateString() : $purchasing->tglfaktur->toDateString()" :max="$periodClosed ? \App\Models\Branch::today() : min(\App\Models\Branch::today(), $purchasing->tglfaktur->endOfMonth()->toDateString())" data-period-date required />
                         @if ($periodClosed)
                             <div class="form-text mt-n2 mb-3">{{ $openPeriods ? 'Isi tanggal di periode yang masih OPEN: '.implode(', ', $openPeriods).'.' : 'Isi tanggal di bulan sesudah bulan faktur.' }}</div>
                         @else
@@ -138,6 +156,7 @@
                     </div>
                     <div class="col-md-8"><x-field name="keterangancancel" label="Keterangan cancel (opsional)" maxlength="255" class="text-uppercase" /></div>
                 </div>
+                @include('periods.closing-warning')
                 <button type="submit" class="btn btn-outline-danger">Batalkan faktur</button>
             </form>
         @endcan

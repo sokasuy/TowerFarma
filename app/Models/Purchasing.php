@@ -43,6 +43,12 @@ class Purchasing extends Model
         return $this->hasMany(PurchasingDetail::class, 'nofaktur', 'nofaktur')->orderBy('rid');
     }
 
+    /** Pernah dibayar, termasuk yang potongan atau pembayarannya sudah dibatalkan: jurnalnya tetap ada. */
+    public function hasPaymentHistory(): bool
+    {
+        return DB::table('trpaymentdetail')->where('nofaktur', $this->nofaktur)->exists();
+    }
+
     /**
      * Sudah dibayar, penuh atau sebagian.
      */

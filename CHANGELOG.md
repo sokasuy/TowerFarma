@@ -22,8 +22,9 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Form HPP (`trhpp`, `trhppdetail`) di menu Inventory: hanya lihat, dengan pembuktian hitungan.
 - Form Stok di menu Inventory: hanya lihat, stok per item dan gudang.
 - Form Pembelian (`trpurchasing`, `trpurchasingdetail`) di menu Pembelian: daftar, tambah, dan ubah; sekaligus mengisi hutang (`trhutang`), stok (`trtransactionmaterial`), dan HPP rata-rata bulanan (`trhpp`, `trhppdetail`) yang membawa stok dan HPP bulan sebelumnya. Barang stok wajib diisi tgl expired (`msitemexpirydate`).
-- Pembelian otomatis membuat jurnal (`trjournal`, `trjournaldetail`) dan status periode (`trperiodstatus`), dan bisa dibatalkan selama belum dibayar. Faktur bisa diberi potongan (akun 5202).
+- Pembelian otomatis membuat jurnal (`trjournal`, `trjournaldetail`) dan status periode (`trperiodstatus`), dan bisa diubah dan dibatalkan selama belum dibayar (sebagian pun tidak boleh). Faktur bisa diberi potongan (akun 5202).
 - Master Bank (`msbank`) ada di Akunting > Master.
+- Form Pembayaran (`trpayment`, `trpaymentdetail`) di menu Pembelian: membayar satu atau beberapa faktur milik satu supplier, boleh dicicil atau lebih bayar (sisa di 1203: dipotongkan atau jadi kerugian 7203), bisa diubah dan dibatalkan, otomatis membuat jurnal dan mengisi `trhutang.nominalbayar` serta `sisafaktur`.
 - Lampiran file di Master Karyawan, Item, Supplier, Pabrik, dan Bank (`attachmentmaster`) serta di Pembelian (`attachmentdokumen`).
 - Akses setiap form mengikuti Master Role Right sesuai role user yang login; `superuser` selalu punya semua hak.
 - Reset password lewat email hanya untuk superuser.
@@ -425,6 +426,69 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Hasil review: Registry ID yang sudah diketik tidak lagi tertimpa pratinjau saat no rekening diubah lalu dikembalikan.
 - Dikonfirmasi: akun bank tetap ASET 11xx dan akun bank charge tetap 6502.
 
+### 21.38 WIB: form Pembayaran hutang (belum di-commit)
+
+- Form Pembayaran di menu Pembelian (`FormPembayaran`). No pembayaran `PAY` + yymmdd + 4 digit yang mulai lagi tiap tanggal.
+- Satu pembayaran bisa berisi banyak faktur. Nominal per faktur terisi sisa faktur, boleh dikurangi (cicil), tidak boleh 0, negatif, atau melebihi sisa.
+- Jurnal: satu baris hutang per faktur (debit) dan satu baris bank/kas sebesar total (kredit), `notransaksi` = no pembayaran.
+- Pembayaran bisa diubah selama periodenya belum `CLOSED`. Cancel mengikuti aturan cancel pembelian: hutang dikembalikan dan dibuat jurnal balik.
+- Pembelian: faktur yang sudah dibayar sekarang juga tidak bisa **diubah** (sebelumnya hanya cancel yang ditolak). Penyimpanan pembelian mengisi `trhutang.sisafaktur`.
+- Jurnal (`Journal::write`): nilai negatif masuk ke sisi kebalikan saldo default akun.
+- Hasil review: no faktur yang mirip angka sama (misalnya `0012` dan `12`) tidak lagi ditolak sebagai kembar, dan faktur pada pembayaran yang dibatalkan tetap tampil setelah pembeliannya juga dibatalkan.
+- Enter di kotak cari faktur tidak lagi menyimpan pembayaran.
+
+### 22.36 WIB: aturan periode dan tanggal Pembayaran (belum di-commit)
+
+- Periode Pembayaran berdiri sendiri: pembelian dan stok tidak menutup atau menghalangi periode pembayaran.
+- Tanggal pembayaran tidak bisa diubah sesudah disimpan.
+- Pembayaran yang dibatalkan di bulan lain membuat periodenya tidak bisa dibuka lagi.
+- Tanggal cancel pembelian harus sama atau sesudah tanggal cancel pembayarannya.
+- Tanggal faktur dan tanggal pembayaran tidak boleh melebihi hari ini.
+- No faktur berpola no pembayaran (`PAY` + 10 angka) ditolak.
+- `trpaymentdetail.tglpelunasanfaktur` (ditambahkan di database, wajib diisi) sementara diisi sama dengan tanggal pembayaran; belum bisa diubah dari form.
+- Pesan saat periode pembayaran tidak bisa dibuka lagi disesuaikan.
+
+### 23.22 WIB: kelebihan bayar, tanggal pelunasan, dan peringatan periode (belum di-commit)
+
+- Form Pembayaran punya isian **Nominal dibayar** yang boleh melebihi total faktur. Sisanya masuk akun 1203 dan hanya boleh untuk satu supplier.
+- Tiap faktur punya **tanggal pelunasan** (awalnya sama dengan tanggal pembayaran, tidak boleh sebelumnya). Kalau berbeda, uang keluar dijurnal ke 1203 pada tanggal pembayaran, lalu hutang dilunasi dari 1203 pada tanggal pelunasan.
+- Sisa bisa dipotongkan ke faktur lain, juga setelah periode pembayarannya `CLOSED`, atau dicatat sebagai kerugian (7203) dengan jurnal otomatis. Daftar pembayaran bisa disaring yang masih punya sisa.
+- Faktur tidak bisa dibayar ulang dengan tanggal sebelum cancel pembayaran lamanya.
+- Periode pembayaran tidak bisa dibuka lagi kalau ada tanggal bayar, pelunasan, kerugian, atau cancel sesudahnya.
+- Tanggal cancel (semua form) tidak boleh melebihi hari ini.
+- Form Pembelian dan Pembayaran menampilkan peringatan sebelum menyimpan tanggal yang akan menutup periode sebelumnya.
+
+### 23.30 WIB: perbaikan hasil review form Pembayaran (belum di-commit)
+
+- Isian **Nominal dibayar** tidak lagi terisi otomatis selagi dikosongkan untuk diketik ulang.
+- Saat memotong sisa ke beberapa faktur, faktur yang dicentang setelah sisanya habis tidak lagi diisi nominal penuh.
+- Tanggal cancel pembayaran awalnya sama dengan tanggal pelunasan terakhir, bukan tanggal pembayaran yang pasti ditolak.
+- Aturan "periode belum `CLOSED` hanya boleh cancel di bulan pembayaran" sekarang juga benar-benar diperiksa di dalam antrean; sebelumnya periodenya sudah ditutup lebih dulu oleh tanggal cancel.
+
+### 2 Januari 2027
+
+### 00.10 WIB: satu pembayaran satu supplier (belum di-commit)
+
+- Supplier dipilih di form Pembayaran dan disimpan di `trpayment.kodesupplier`; faktur supplier lain ditolak.
+- Sesudah disimpan, rekening, supplier, nominal dibayar, dan tanggal pembayaran tidak bisa diubah.
+- Satu faktur boleh punya lebih dari satu baris pada pembayaran yang sama (saat diubah atau memotong sisa). Baris lama yang tidak diubah tidak terhalang tanggal cancel pembayaran lain.
+- Tanggal kerugian awalnya hari ini, paling awal tanggal pembayaran, paling lambat hari ini, dan tidak boleh di periode pembayaran yang `CLOSED`.
+- Dalam satu kali simpan, pelunasan pada tanggal yang sama digabung dalam satu jurnal dengan satu baris 1203. Potong sisa yang dilakukan terpisah tetap menjadi jurnal sendiri.
+- Daftar pembayaran menampilkan kolom supplier.
+- Perbaikan hasil review: saat pembayaran diubah, nominal dengan notasi pangkat (misalnya `1e999999999`) ditolak; sebelumnya kiriman seperti itu menghabiskan memori PHP (error 500).
+
+### 00.44 WIB: batalkan potongan, satu user per edit, dan akun bank terkunci (belum di-commit)
+
+- Form Pembayaran: tombol **Batalkan potongan** per faktur. Barisnya hilang dari form, hutang dan sisa pembayaran kembali, jurnal asal tetap dan ditambah jurnal balik untuk faktur itu. Pembayaran yang punya potongan dibatalkan tidak bisa di-edit lagi (pakai batalkan potongan dan potong sisa).
+- Pembayaran dan Pembelian: satu transaksi hanya bisa diubah satu user. User lain melihatnya read only beserta nama yang sedang membuka. Kunci lepas saat halaman ditutup atau disimpan (paling lama 3 menit kalau browser mati).
+- Master Bank: akun bank yang sudah dipakai transaksi tidak bisa diganti.
+- Perbaikan hasil review: isian dari halaman edit yang sudah basi tidak bisa lagi disimpan ulang menimpa perubahan user lain. Sebelumnya, sesudah ditolak, isian lama tampil lagi dengan kunci baru sehingga klik Simpan kedua diterima.
+
+### 01.05 WIB: kunci tanggal/supplier faktur dan kunci edit (belum di-commit)
+
+- Pembelian yang punya riwayat pembayaran (termasuk yang sudah dibatalkan) tidak bisa diubah tanggal faktur dan suppliernya.
+- Kunci edit hanya diambil kalau halaman user itu punya tombol aksi; akses lihat saja tidak mengunci. User yang hanya punya hak menghapus sekarang ikut mengunci.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -472,10 +536,20 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 
 - 1 Januari 2027: migrasi `create_msbank_table` tidak mengubah apa pun (tabel `msbank` sudah ada). Migrasi `register_master_bank_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
 - 1 Januari 2027: migrasi `add_unique_registryidbank_to_msbank` menambah unique index `msbank_registryidbank_unique` pada `msbank.registryidbank`. Aplikasi desktop tidak bisa lagi menyimpan ID kembar.
+- 1 Januari 2027: migrasi `prepare_payment_tables` menambah `trpayment.cancel` (awal false), `tglcancel`, dan `keterangancancel`, serta mengisi `trhutang.sisafaktur` yang masih kosong dengan `nominalfaktur - nominalbayar`. Migrasi `register_payment_form` menambah 1 baris ke `msformlist`; tidak ada hak role yang ditambahkan.
+- 1 Januari 2027: migrasi `add_overpayment_columns_to_payment_tables` menambah `trpayment.nominalkerugian` (awal 0) dan `tglkerugian`. `trpaymentdetail.tglpelunasanfaktur` dan akun 1203, 2103, 7103, 7203 sudah ditambahkan langsung di database.
+- 2 Januari 2027: kolom `trpayment.kodesupplier` ditambahkan langsung di database; migrasi `add_supplier_to_trpayment` hanya menambahkannya di database yang belum punya (di sini tidak mengubah apa pun).
+- 2 Januari 2027: migrasi `add_cancel_to_trpaymentdetail` menambah `trpaymentdetail.cancel` (awal false), `tglcancel`, dan `keterangancancel`.
 
 ## Hal yang masih terbuka
 
-- Usulan, belum diputuskan: menelusuri jurnal pembelian sampai pembayaran lewat `notransaksi` = no faktur di setiap baris jurnal pembayaran (baris kas/bank dipecah per faktur).
+- Hak Pembayaran belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
+- Penerimaan penjualan belum dibuat; nanti memakai 2103 dan 7103 dengan aturan yang sama seperti pembayaran.
+- Aplikasi desktop harus mengisi `trpayment.kodesupplier`; pembayaran tanpa supplier hanya bisa dibatalkan, tidak bisa diubah atau dipotongkan di web.
+- Aplikasi desktop perlu dicek terhadap `trpayment.nominalpembayaran` yang bisa lebih besar dari total detail, `nominalkerugian`, dan jurnal 1203.
+- `msbank` masih kosong: isi Master Bank (termasuk kas) sebelum bisa menyimpan pembayaran.
+- Aplikasi desktop perlu dicek terhadap `trpayment.cancel` dan sebaiknya mengisi `trhutang.sisafaktur` (kalau kosong, form Pembayaran menghitungnya dari nominal dikurangi yang sudah dibayar).
+- Biaya bank (`msbank.bankcharge`) belum dipakai di form Pembayaran.
 - Pengirim `onboarding@resend.dev` hanya bisa mengirim ke email pemilik akun Resend; untuk penerima lain, verifikasi domain di Resend.
 - Sebagian pesan bawaan Laravel masih berbahasa Inggris.
 - Hak "menghapus" dipakai untuk lampiran dan batal pembelian; hak "mencetak" belum dipakai di web.

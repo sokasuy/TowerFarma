@@ -15,6 +15,7 @@ use App\Http\Controllers\HppController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\ManufacturerController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PeriodStatusController;
 use App\Http\Controllers\PurchasingController;
 use App\Http\Controllers\StockController;
@@ -57,6 +58,7 @@ Route::middleware(['auth'])->group(function () {
         'master-coa' => [CoaController::class, 'coa', 'coa', 'FormMasterCOA'],
         'master-bank' => [BankController::class, 'banks', 'bank', 'FormMasterBank'],
         'pembelian' => [PurchasingController::class, 'purchasings', 'purchasing', 'FormPembelian'],
+        'pembayaran' => [PaymentController::class, 'payments', 'payment', 'FormPembayaran'],
         'master-role-right' => [RoleRightController::class, 'role-rights', 'roleRight', 'FormMasterRoleRight'],
         'master-form-list' => [FormListController::class, 'form-lists', 'formList', 'FormMasterFormList'],
     ];
@@ -92,6 +94,21 @@ Route::middleware(['auth'])->group(function () {
 
     // Batalkan pembelian: nama .destroy berarti butuh hak menghapus.
     Route::delete('pembelian/{purchasing}', [PurchasingController::class, 'destroy'])->middleware('form:FormPembelian')->name('purchasings.destroy');
+
+    // Kunci edit satu user per transaksi: butuh hak melihat, ditambah memperbaharui atau menghapus (diperiksa controller).
+    Route::post('pembelian/{purchasing}/kunci', [PurchasingController::class, 'lock'])->middleware('form:FormPembelian')->name('purchasings.lock');
+    Route::post('pembayaran/{payment}/kunci', [PaymentController::class, 'lock'])->middleware('form:FormPembayaran')->name('payments.lock');
+
+    // Batalkan potongan satu faktur: nama .destroy berarti butuh hak menghapus.
+    Route::delete('pembayaran/{payment}/faktur/{detail}', [PaymentController::class, 'cancelLine'])->whereNumber('detail')->middleware('form:FormPembayaran')->name('payments.lines.destroy');
+
+    // Potong sisa dan kerugian: butuh hak memperbaharui.
+    Route::middleware('form:FormPembayaran')->group(function () {
+        Route::post('pembayaran/{payment}/alokasi', [PaymentController::class, 'allocate'])->name('payments.allocate');
+        Route::post('pembayaran/{payment}/kerugian', [PaymentController::class, 'writeOff'])->name('payments.writeoff');
+    });
+
+    Route::delete('pembayaran/{payment}', [PaymentController::class, 'destroy'])->middleware('form:FormPembayaran')->name('payments.destroy');
 
     // Lampiran (lihat Attachment::OWNERS): unggah dan ganti nama = memperbaharui, hapus = menghapus, lihat dan unduh = melihat.
     foreach (Attachment::OWNERS as $parameter => [, $url, $name, $form]) {

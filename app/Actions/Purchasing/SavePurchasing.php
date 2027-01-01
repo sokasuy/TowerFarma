@@ -58,12 +58,22 @@ class SavePurchasing
             $debt = DB::table('trhutang')->where('nofaktur', $purchasing->nofaktur);
 
             if ((float) $debt->clone()->lockForUpdate()->value('nominalbayar') > 0) {
-                throw ValidationException::withMessages(['cancel' => 'Faktur yang sudah dibayar tidak bisa dibatalkan.']);
+                throw ValidationException::withMessages(['cancel' => 'Faktur yang sudah dibayar tidak bisa dibatalkan. Batalkan pembayarannya dulu.']);
             }
 
             // Tanggal faktur bisa baru saja diubah orang lain.
             if ($cancelDate < $purchasing->tglfaktur->toDateString()) {
                 throw ValidationException::withMessages(['tglcancel' => 'Tanggal cancel tidak boleh sebelum tanggal faktur.']);
+            }
+
+            $paymentCancelled = substr((string) DB::table('trpaymentdetail')
+                ->join('trpayment', 'trpayment.nopembayaran', '=', 'trpaymentdetail.nopembayaran')
+                ->where('trpaymentdetail.nofaktur', $purchasing->nofaktur)->max(DB::raw('coalesce(trpaymentdetail.tglcancel, trpayment.tglcancel)')), 0, 10);
+
+            if ($cancelDate < $paymentCancelled) {
+                $date = CarbonImmutable::parse($paymentCancelled)->format('d-m-Y');
+
+                throw ValidationException::withMessages(['tglcancel' => "Tanggal cancel tidak boleh sebelum cancel pembayarannya ({$date}). Kalau itu di bulan lain, tutup dulu periode faktur di Period Status."]);
             }
 
             $sameMonth = $purchasing->tglfaktur->isSameMonth(CarbonImmutable::parse($cancelDate));
@@ -188,6 +198,22 @@ class SavePurchasing
         $userid = $data['userid'];
         $now = DB::raw('CURRENT_TIMESTAMP');
         $purchasing = $purchasing ? $this->locked($purchasing) : null;
+
+        if ($purchasing?->isPaid()) {
+            throw ValidationException::withMessages(['cancel' => 'Faktur yang sudah dibayar tidak bisa diubah. Batalkan pembayarannya dulu.']);
+        }
+
+        // Jurnal pembayarannya tetap ada, jadi tanggal dan supplier faktur tidak boleh bergeser lagi.
+        if ($purchasing?->hasPaymentHistory()) {
+            $changed = array_filter([
+                'tglfaktur' => $data['tglfaktur'] !== $purchasing->tglfaktur->toDateString() ? 'Tanggal faktur' : null,
+                'kodesupplier' => $data['kodesupplier'] !== $purchasing->kodesupplier ? 'Supplier' : null,
+            ]);
+
+            if ($changed !== []) {
+                throw ValidationException::withMessages(array_map(fn (string $label): string => "{$label} tidak bisa diubah karena faktur ini punya riwayat pembayaran.", $changed));
+            }
+        }
 
         // Tanggal lama diperiksa juga: faktur tidak boleh dipindahkan keluar dari periode CLOSED.
         if ($purchasing) {
@@ -433,16 +459,18 @@ class SavePurchasing
     {
         $debt = DB::table('trhutang')->where('nofaktur', $purchasing->nofaktur);
         $current = $debt->first();
-        $values = ['tglfaktur' => $purchasing->tglfaktur->toDateString(), 'nominalfaktur' => (string) $nominal->toScale(2), 'userid' => $userid];
+        // Faktur yang sudah dibayar ditolak di save(), jadi sisa = nominal dikurangi yang sudah dibayar (0).
+        $values = [
+            'tglfaktur' => $purchasing->tglfaktur->toDateString(),
+            'nominalfaktur' => (string) $nominal->toScale(2),
+            'sisafaktur' => (string) $nominal->minus((string) ($current->nominalbayar ?? 0))->toScale(2),
+            'userid' => $userid,
+        ];
 
         if (! $current) {
             DB::table('trhutang')->insert([...$values, 'nofaktur' => $purchasing->nofaktur, 'nominalbayar' => 0]);
 
             return;
-        }
-
-        if ($nominal->isLessThan((string) ($current->nominalbayar ?? 0))) {
-            throw ValidationException::withMessages(['lines' => 'Total faktur tidak boleh lebih kecil dari yang sudah dibayar.']);
         }
 
         $debt->update([...$values, 'updated_at' => DB::raw('CURRENT_TIMESTAMP')]);

@@ -52,12 +52,12 @@ class PeriodStatusTest extends TestCase
             ->assertRedirect(route('periods.index'));
 
         $this->assertDatabaseHas('trperiodstatus', ['periodname' => 'DEC-26', 'trxsource' => 'FormPembelian', 'periodstatus' => 'CLOSED', 'userid' => 'Sari']);
-        $this->assertNull($open->latestOpenEnd('FormPembelian'));
+        $this->assertSame([], $open->openStarts('FormPembelian'));
         $this->assertThrows(fn () => $open->assertOpen('FormPembelian', '2026-12-10', 'tglfaktur'), ValidationException::class);
 
         $this->put(route('periods.update', $period), ['periodstatus' => 'OPEN']);
         $open->assertOpen('FormPembelian', '2026-12-10', 'tglfaktur');
-        $this->assertSame('2026-12-31', $open->latestOpenEnd('FormPembelian'));
+        $this->assertSame(['2026-12-01' => 'DEC-26'], $open->openStarts('FormPembelian'));
     }
 
     public function test_the_master_submenu_comes_first_in_every_menu_group(): void

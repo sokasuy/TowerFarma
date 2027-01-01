@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -32,6 +33,12 @@ class Bank extends Model
     public static function accountDigits(string $accountNumber): string
     {
         return (string) preg_replace('/[\s.\-]/', '', $accountNumber);
+    }
+
+    /** Sudah dipakai transaksi (yang dibatalkan juga, karena jurnalnya ada). Tambahkan tabel transaksi baru di sini. */
+    public function isUsed(): bool
+    {
+        return DB::table('trpayment')->where('registryidbank', $this->registryidbank)->exists();
     }
 
     public static function registryIdTaken(string $registryId): bool

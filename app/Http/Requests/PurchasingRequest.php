@@ -64,8 +64,8 @@ class PurchasingRequest extends FormRequest
 
         return [
             // Detail dan hutang terhubung lewat nofaktur, jadi tidak bisa diubah. Kolom detail hanya 50 karakter.
-            ...($purchasing ? [] : ['nofaktur' => ['bail', 'nullable', 'string', 'max:50', Rule::notIn([self::OPENING_STOCK]), new UniqueIgnoringCase(Purchasing::class, 'nofaktur')]]),
-            'tglfaktur' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2099-12-31'],
+            ...($purchasing ? [] : ['nofaktur' => ['bail', 'nullable', 'string', 'max:50', Rule::notIn([self::OPENING_STOCK]), 'not_regex:/^PAY\d{10}$/i', new UniqueIgnoringCase(Purchasing::class, 'nofaktur')]]),
+            'tglfaktur' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:'.Branch::today()],
             'kodesupplier' => ['required', 'string', Rule::in(array_keys(self::suppliers($purchasing?->kodesupplier)))],
             'kodecabang' => ['required', 'string', 'max:25', Rule::in(array_keys(Branch::choices($purchasing?->kodecabang)))],
             'kodegudang' => ['required', 'string', 'max:25', Rule::exists(Warehouse::class, 'kodegudang')->where('kodecabang', $branch)],
@@ -147,6 +147,8 @@ class PurchasingRequest extends FormRequest
         return [
             'lines.required' => 'Isi minimal satu baris barang.',
             'nofaktur.not_in' => 'No faktur ini dipakai untuk data stok awal.',
+            'nofaktur.not_regex' => 'No faktur tidak boleh berpola no pembayaran (PAY diikuti 10 angka).',
+            'tglfaktur.before_or_equal' => 'Tanggal faktur tidak boleh melebihi hari ini.',
         ];
     }
 

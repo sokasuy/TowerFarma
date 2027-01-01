@@ -6,7 +6,7 @@ Contoh di file ini memakai **transaksi pertama di DEC-26**, sehingga **bulan sto
 
 ## Sebelum impor: hapus data percobaan
 
-Skrip ini menghapus **semua** data transaksi pembelian beserta turunannya (hutang, stok, HPP, expired, jurnal, status periode, lampiran faktur). Data master tidak disentuh.
+Skrip ini menghapus **semua** data transaksi pembelian dan pembayaran beserta turunannya (hutang, stok, HPP, expired, jurnal, status periode, lampiran faktur). Data master tidak disentuh.
 
 - Jalankan **hanya** selagi isi tabel transaksi masih percobaan, dan **sebelum** stok awal diimpor. Skrip berhenti sendiri kalau stok awal sudah ada.
 - Database dipakai bersama aplikasi desktop. Lihat hasil `select` pertama; kalau ada data asli, jangan lanjutkan.
@@ -19,12 +19,14 @@ Skrip ini menghapus **semua** data transaksi pembelian beserta turunannya (hutan
 select 'trpurchasing' as tabel, count(*) as baris, string_agg(distinct userid, ', ') as diisi_oleh from trpurchasing
 union all select 'trpurchasingdetail', count(*), string_agg(distinct userid, ', ') from trpurchasingdetail
 union all select 'trhutang', count(*), string_agg(distinct userid, ', ') from trhutang
+union all select 'trpayment', count(*), string_agg(distinct userid, ', ') from trpayment
+union all select 'trpaymentdetail', count(*), string_agg(distinct userid, ', ') from trpaymentdetail
 union all select 'msitemexpirydate', count(*), string_agg(distinct userid, ', ') from msitemexpirydate
 union all select 'trtransactionmaterial', count(*), string_agg(distinct userid, ', ') from trtransactionmaterial
 union all select 'trhpp', count(*), string_agg(distinct userid, ', ') from trhpp
 union all select 'trhppdetail', count(*), string_agg(distinct userid, ', ') from trhppdetail
-union all select 'trjournaldetail', count(*), string_agg(distinct userid, ', ') from trjournaldetail where trxsource = 'FormPembelian'
-union all select 'trperiodstatus', count(*), string_agg(distinct userid, ', ') from trperiodstatus where trxsource = 'FormPembelian'
+union all select 'trjournaldetail', count(*), string_agg(distinct userid, ', ') from trjournaldetail where trxsource in ('FormPembelian', 'FormPembayaran')
+union all select 'trperiodstatus', count(*), string_agg(distinct userid, ', ') from trperiodstatus where trxsource in ('FormPembelian', 'FormPembayaran')
 union all select 'attachmentdokumen', count(*), string_agg(distinct userid, ', ') from attachmentdokumen where groupdata = 'FormPembelian';
 ```
 
@@ -41,8 +43,11 @@ begin
 end $$;
 
 -- Header jurnal dulu, karena dicari lewat detailnya.
-delete from trjournal where journalno in (select journalno from trjournaldetail where trxsource = 'FormPembelian');
-delete from trjournaldetail where trxsource = 'FormPembelian';
+delete from trjournal where journalno in (select journalno from trjournaldetail where trxsource in ('FormPembelian', 'FormPembayaran'));
+delete from trjournaldetail where trxsource in ('FormPembelian', 'FormPembayaran');
+
+delete from trpaymentdetail;
+delete from trpayment;
 
 delete from msitemexpirydate where nofaktur in (select nofaktur from trpurchasing);
 delete from trhutang where nofaktur in (select nofaktur from trpurchasing);
@@ -50,7 +55,7 @@ delete from trhutang where nofaktur in (select nofaktur from trpurchasing);
 delete from trtransactionmaterial where trxsource = 'FormPembelian';
 delete from trhppdetail where trxsource = 'FormPembelian';
 delete from trhpp;
-delete from trperiodstatus where trxsource = 'FormPembelian';
+delete from trperiodstatus where trxsource in ('FormPembelian', 'FormPembayaran');
 delete from attachmentdokumen where groupdata = 'FormPembelian';
 
 delete from trpurchasingdetail;
@@ -59,15 +64,17 @@ delete from trpurchasing;
 -- Periksa: semua harus 0.
 do $$
 begin
-    raise notice 'sisa: faktur=%, detail=%, hutang=%, stok=%, hpp=%, hppdetail=%, periode=%, lampiran=%',
+    raise notice 'sisa: faktur=%, detail=%, hutang=%, stok=%, hpp=%, hppdetail=%, periode=%, lampiran=%, pembayaran=%, detailbayar=%',
         (select count(*) from trpurchasing),
         (select count(*) from trpurchasingdetail),
         (select count(*) from trhutang),
         (select count(*) from trtransactionmaterial),
         (select count(*) from trhpp),
         (select count(*) from trhppdetail),
-        (select count(*) from trperiodstatus where trxsource = 'FormPembelian'),
-        (select count(*) from attachmentdokumen where groupdata = 'FormPembelian');
+        (select count(*) from trperiodstatus where trxsource in ('FormPembelian', 'FormPembayaran')),
+        (select count(*) from attachmentdokumen where groupdata = 'FormPembelian'),
+        (select count(*) from trpayment),
+        (select count(*) from trpaymentdetail);
 end $$;
 
 rollback;
@@ -94,7 +101,7 @@ rollback;
 | `msitemexpirydate` | ya | setiap item per tanggal expired |
 | `trperiodstatus` | ya | satu baris saja |
 | `trhppdetail` | **tidak** | |
-| `trhutang`, `trjournal`, `trjournaldetail`, `trpurchasing`, `trpurchasingdetail` | **tidak** | |
+| `trhutang`, `trjournal`, `trjournaldetail`, `trpurchasing`, `trpurchasingdetail`, `trpayment`, `trpaymentdetail` | **tidak** | |
 
 Impor ini tidak membuat jurnal. Saldo awal akunting diurus terpisah.
 

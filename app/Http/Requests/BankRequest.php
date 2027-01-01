@@ -61,7 +61,8 @@ class BankRequest extends FormRequest
             'norekening' => ['bail', 'required', 'string', 'regex:/^\d+$/', 'min:6', 'max:100', new UniqueIgnoringCase(Bank::class, 'norekening', $bank, ['bankname' => $this->string('bankname')->toString()])],
             'registryidbank' => ['bail', 'nullable', 'string', 'max:100', new UniqueIgnoringCase(Bank::class, 'registryidbank', $bank)],
             'namapemilik' => ['nullable', 'string', 'max:200'],
-            'bankaccount' => ['required', Rule::in(array_keys(Coa::bankChoices($bank?->bankaccount)))],
+            // Akun yang sudah dipakai transaksi tidak boleh diganti.
+            'bankaccount' => ['required', Rule::in($bank?->isUsed() ? [$bank->bankaccount] : array_keys(Coa::bankChoices($bank?->bankaccount)))],
             'bankcharge' => ['nullable', Rule::in(array_keys(Coa::bankChargeChoices($bank?->bankcharge)))],
         ];
     }
@@ -86,7 +87,10 @@ class BankRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ['norekening.regex' => 'No rekening hanya boleh angka.'];
+        return [
+            'norekening.regex' => 'No rekening hanya boleh angka.',
+            ...($this->bank()?->isUsed() ? ['bankaccount.in' => 'Akun bank sudah dipakai transaksi, jadi tidak bisa diganti.'] : []),
+        ];
     }
 
     /**

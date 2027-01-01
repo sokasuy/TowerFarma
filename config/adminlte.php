@@ -280,6 +280,7 @@ return [
                 ['text' => 'Master Pabrik', 'url' => 'master-pabrik', 'icon' => 'bi bi-building', 'can' => 'FormMasterPabrik', 'active' => ['master-pabrik*']],
             ]],
             ['text' => 'Pembelian', 'url' => 'pembelian', 'icon' => 'bi bi-receipt', 'can' => 'FormPembelian', 'active' => ['pembelian*']],
+            ['text' => 'Pembayaran', 'url' => 'pembayaran', 'icon' => 'bi bi-wallet2', 'can' => 'FormPembayaran', 'active' => ['pembayaran*']],
         ]],
         ['text' => 'Akunting', 'icon' => 'bi bi-calculator', 'submenu' => [
             ['text' => 'Master', 'icon' => 'bi bi-folder', 'submenu' => [

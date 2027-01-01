@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Hpp\MonthlyHpp;
+use App\Actions\Payment\SavePayment;
 use App\Actions\Period\OpenPeriod;
 use App\Models\FormList;
 use App\Models\PeriodStatus;
@@ -45,10 +46,14 @@ class PeriodStatusController extends Controller
             $period->refresh();
 
             if ($data['periodstatus'] === 'OPEN' && $period->periodstatus !== 'OPEN') {
-                $blockers = $openPeriod->laterActivity($period->perioddateend->toDateString());
+                $blockers = $openPeriod->laterActivity($period->perioddateend->toDateString(), $period->trxsource);
 
                 if ($blockers !== []) {
-                    throw ValidationException::withMessages(['periodstatus' => 'Tidak bisa dibuka: periode sesudahnya masih punya transaksi ('.implode(', ', $blockers).'). Batalkan dulu di bulan yang sama.']);
+                    $list = implode(', ', $blockers);
+
+                    throw ValidationException::withMessages(['periodstatus' => $period->trxsource === SavePayment::SOURCE
+                        ? "Tidak bisa dibuka: ada pembayaran, pelunasan, atau cancel pembayaran sesudah periode ini ({$list})."
+                        : "Tidak bisa dibuka: periode sesudahnya masih punya transaksi ({$list}). Batalkan dulu di bulan yang sama."]);
                 }
             }
 

@@ -20,7 +20,11 @@
                         @endif
                     </div>
                     <div class="col-md-12"><x-field name="namapemilik" label="Nama pemilik" :value="$bank?->namapemilik" maxlength="200" class="text-uppercase" /></div>
-                    <div class="col-md-6"><x-select name="bankaccount" label="Akun bank" :options="$bankAccounts" :value="$bank?->bankaccount" required /></div>
+                    <div class="col-md-6"><x-select name="bankaccount" label="Akun bank" :options="$bankAccounts" :value="$bank?->bankaccount" required />
+                        @if ($accountUsed)
+                            <div class="form-text mt-n2 mb-3">Sudah dipakai transaksi, jadi akun bank tidak bisa diganti.</div>
+                        @endif
+                    </div>
                     <div class="col-md-6"><x-select name="bankcharge" label="Akun bank charge" :options="$chargeAccounts" :value="$bank?->bankcharge" /></div>
                 </fieldset>
             </div>
