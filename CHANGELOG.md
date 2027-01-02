@@ -520,6 +520,18 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Penyimpanan Master Item masuk antrean yang sama dengan transaksi, dan kunci satuan serta stok diperiksa lagi tepat sebelum disimpan.
 - Diputuskan: jatuh tempo yang baru dipakai supplier (belum ada fakturnya) tetap boleh diubah.
 
+### 2 Januari 2027, 22.23 WIB: migration untuk tabel aplikasi desktop (belum di-commit)
+
+- `2027_01_02_300000_create_desktop_app_tables.php` membuat `attachmentkaryawan`, `mscustomvalueset`, `msrequestlist`, `msrolerequestaccess`, `msuser`, `msuseraccess`, dan `msvalueset` hanya bila tabelnya belum ada, sehingga instalasi kosong ikut memilikinya. `xxxmsformlist` sengaja tidak dibuatkan.
+- Kolom dan primary key sama dengan database saat ini (dicek di schema sementara yang di-rollback). Satu-satunya beda: default `created_at` memakai `CURRENT_TIMESTAMP`, mengikuti migration lain, bukan `clock_timestamp()`.
+- Migration belum dijalankan di database ini; `php artisan migrate` hanya akan mencatatnya tanpa mengubah tabel.
+
+### 2 Januari 2027, 22.30 WIB: akses file project lewat Apache ditutup (di luar git)
+
+- `G:\webserver\apache24\conf\httpd.conf` (diubah oleh pemilik project): folder `TowerFarma` ditolak kecuali `public`, semua folder `.git` di bawah `www` ditolak, dan daftar isi folder dimatikan. Perubahan ini tidak ikut git, jadi harus diulang di komputer lain.
+- Hasil uji: `.env`, `.git`, `composer.json`, `storage/logs/laravel.log`, dan `is_telkomsel/.git` dijawab 403; `TowerFarma/public/` tetap bisa dibuka; `user TowerFarma.txt` sudah tidak bisa diakses (404).
+- Diputuskan: `phpinfo.php` dibiarkan dulu.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -599,7 +611,7 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - Hak Master Supplier belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
 - Hak Master Pabrik belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
 - Pabrik yang discontinue tidak boleh menjadi pilihan di form transaksi. Sudah diterapkan di form Pembelian (faktur lama yang sudah memakai pabrik itu tetap bisa disimpan); form transaksi berikutnya juga harus mengikutinya.
-- Apache menyajikan seluruh `G:/webserver/www`, sehingga `.env` dan `.git` project bisa diunduh tanpa login. Perlu ditutup di konfigurasi Apache.
+- `G:/webserver/www/phpinfo.php` masih bisa dibuka siapa pun yang bisa mengakses port 80 dan menampilkan detail server. Dibiarkan dulu (keputusan 2 Januari 2027); hapus atau pindahkan kalau sudah tidak dipakai.
 - Hak "menghapus" untuk hapus lampiran belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
 - Aplikasi desktop belum tentu mengisi `msmanufacturer.tgldiscontinue`, dan `trpurchasingdetail` menyimpan nama pabrik, sehingga ganti nama tidak mengubah transaksi lama.
 - Hak Pembelian belum diberikan ke role mana pun selain superuser; atur lewat Master Role Right.
