@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Actions\Payment\SavePayment;
+use App\Models\Attachment;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -98,6 +101,29 @@ class PaymentTest extends TestCase
         $this->assertSame('PAY2612110001', $this->pay(['F1' => 100], '2026-12-11')->nopembayaran);
         $this->get(route('payments.index'))->assertOk()->assertSee('PAY2612100001');
         $this->get(route('payments.create'))->assertOk()->assertSee('F1')->assertDontSee('value="F2"', false);
+    }
+
+    public function test_the_settled_date_follows_whether_the_invoice_is_fully_paid(): void
+    {
+        $this->signIn();
+        $settled = fn (string $number): ?string => DB::table('trpurchasing')->where('nofaktur', $number)->value('tgllunas');
+
+        $first = $this->pay(['F1' => 400]);
+        $this->assertNull($settled('F1'));
+        $second = $this->pay(['F1' => 600, 'F2' => 500], '2026-12-12');
+        $this->assertSame('2026-12-12', $settled('F1'));
+        $this->assertSame('2026-12-12', $settled('F2'));
+
+        $this->cancelLine($second, 'F2', '2026-12-12')->assertSessionHasNoErrors();
+        $this->assertNull($settled('F2'));
+
+        $this->put(route('payments.update', $first), [...$this->input(['F1' => 300]), 'nominalpembayaran' => '400'])->assertSessionHasNoErrors();
+        $this->assertNull($settled('F1'));
+        $this->put(route('payments.update', $first), [...$this->input(['F1' => 400]), 'nominalpembayaran' => '400'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-12-12', $settled('F1'));
+
+        $this->delete(route('payments.destroy', $second), ['tglcancel' => '2026-12-12'])->assertSessionHasNoErrors();
+        $this->assertNull($settled('F1'));
     }
 
     public function test_wrong_amounts_dates_and_repeated_invoices_save_nothing(): void
@@ -568,5 +594,28 @@ class PaymentTest extends TestCase
         $this->actingAs($first);
         $this->put(route('payments.update', $payment), [...$change, 'token_edit' => $token])->assertSessionHasErrors('cancel');
         $this->get(route('payments.edit', $payment))->assertDontSee('sedang dibuka');
+    }
+
+    public function test_a_payment_keeps_attachments_even_after_it_is_cancelled(): void
+    {
+        Storage::fake('attachment');
+        $this->signIn();
+        $payment = $this->pay(['F1' => 400]);
+        $upload = ['file' => UploadedFile::fake()->create('bukti.pdf', 5), 'name' => 'Bukti'];
+
+        $this->postJson(route('payments.attachments.upload', $payment), $upload)->assertCreated();
+        $attachment = Attachment::ownedBy($payment)->sole();
+        $this->assertSame(['PEMBAYARAN', $payment->nopembayaran, 'FormPembayaran'], [$attachment->jenisdokumen, $attachment->nodokumen, $attachment->groupdata]);
+
+        $this->delete(route('payments.destroy', $payment), ['tglcancel' => '2026-12-10'])->assertSessionHasNoErrors();
+        $this->get(route('payments.index'))->assertSee(route('payments.attachments.index', $payment));
+        $this->get(route('payments.edit', $payment))->assertSee(route('payments.attachments.index', $payment));
+        $this->get(route('payments.attachments.index', $payment))->assertOk()->assertSee('Bukti.pdf');
+        $this->get(route('payments.attachments.show', [$payment, $attachment->rid]))->assertOk();
+        $this->putJson(route('payments.attachments.update', [$payment, $attachment->rid]), ['name' => 'Final'])->assertOk();
+        $this->deleteJson(route('payments.attachments.destroy', [$payment, $attachment->rid]))->assertOk();
+
+        $this->actingAs(User::factory()->create(['role' => 'kasir']))
+            ->get(route('payments.attachments.index', $payment))->assertForbidden();
     }
 }

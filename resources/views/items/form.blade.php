@@ -83,6 +83,9 @@
             <div class="card-body">
                 @error('units') <div class="text-danger mb-2">{{ $message }}</div> @enderror
                 @error('utama') <div class="text-danger mb-2">{{ $message }}</div> @enderror
+                @if ($lockedUnit !== null)
+                    <p class="form-text mt-0">Satuan utama {{ $lockedUnit }} terkunci karena item ini sudah punya transaksi. Satuan lain yang sudah dipakai transaksi juga tidak bisa diganti atau dihapus. Angka konversi masih bisa diubah dan hanya berlaku untuk transaksi berikutnya.</p>
+                @endif
                 <div class="table-responsive">
                     <table class="table table-bordered table-sm align-middle">
                         <thead class="table-light">

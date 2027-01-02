@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SupplierRequest;
+use App\Models\General;
 use App\Models\Supplier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class SupplierController extends Controller
 
     public function create(): View
     {
-        return view('suppliers.form', ['supplier' => null]);
+        return view('suppliers.form', ['supplier' => null, 'dueTerms' => General::dueTerms()]);
     }
 
     public function store(SupplierRequest $request): RedirectResponse
@@ -45,7 +46,7 @@ class SupplierController extends Controller
 
     public function edit(Supplier $supplier): View
     {
-        return view('suppliers.form', ['supplier' => $supplier]);
+        return view('suppliers.form', ['supplier' => $supplier, 'dueTerms' => General::dueTerms($supplier->jatuhtempo)]);
     }
 
     public function update(SupplierRequest $request, Supplier $supplier): RedirectResponse

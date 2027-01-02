@@ -15,10 +15,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $telepon
  * @property string|null $email
  * @property bool $discontinue
+ * @property int|null $jatuhtempo hari, kode msgeneral
  */
 #[Fillable([
     'kodesupplier', 'namasupplier', 'alamatsupplier', 'contactperson', 'telepon', 'email',
-    'discontinue', 'updated_at', 'userid',
+    'discontinue', 'jatuhtempo', 'updated_at', 'userid',
 ])]
 class Supplier extends Model
 {
@@ -37,6 +38,6 @@ class Supplier extends Model
      */
     protected function casts(): array
     {
-        return ['discontinue' => 'boolean'];
+        return ['discontinue' => 'boolean', 'jatuhtempo' => 'integer'];
     }
 }

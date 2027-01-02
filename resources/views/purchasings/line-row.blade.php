@@ -23,6 +23,10 @@
     </td>
     <td style="min-width: 5.5rem">
         <select name="lines[{{ $key }}][satuan]" @class(['form-select', 'form-select-sm', ...$invalid('satuan')]) aria-label="Satuan" data-unit required>
+            {{-- Satuan tersimpan yang sudah dihapus dari master; tanpa ini browser diam-diam memilih satuan pertama. --}}
+            @if (is_string($row['satuan'] ?? null) && $row['satuan'] !== '' && ! in_array($row['satuan'], $itemChoices[$item]['units'] ?? [], true))
+                <option value="{{ $row['satuan'] }}" selected>{{ $row['satuan'] }}</option>
+            @endif
             @foreach ($itemChoices[$item]['units'] ?? [] as $unit)
                 <option value="{{ $unit }}" @selected(($row['satuan'] ?? '') === $unit)>{{ $unit }}</option>
             @endforeach

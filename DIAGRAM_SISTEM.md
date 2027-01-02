@@ -111,6 +111,7 @@ flowchart LR
     beli[("trpurchasing")] -- "akun hutang, tgl faktur" --> p10
     periode[("trperiodstatus")] <--> p10
     p10 <-- "sisa faktur; tambah atau kembalikan nominalbayar" --> hutang[("trhutang")]
+    p10 -- "tgl lunas: diisi saat lunas, dikosongkan saat batal" --> beli
     p10 --> bayar[("trpayment, trpaymentdetail")]
     p10 -- "jurnal bayar, pelunasan (1203), kerugian (7203), atau balik saat cancel" --> jurnal[("trjournal, trjournaldetail")]
     user -- "potong sisa ke faktur lain, atau catat kerugian" --> p10
@@ -230,12 +231,14 @@ erDiagram
     mscoa ||--o{ msbank : "noakun = bankaccount, bankcharge"
     msgeneral ||--o{ msitem : "kode tipe, kategori, jenis"
     msgeneral ||--o{ msbank : "keterangan = bankname"
+    msgeneral ||--o{ mssupplier : "kode = jatuhtempo (kategori jatuh tempo)"
     msitem ||--o{ attachmentmaster : "kodeitem = kode"
     msemployee ||--o{ attachmentmaster : "idk = kode"
     mssupplier ||--o{ attachmentmaster : "kodesupplier = kode"
     msmanufacturer ||--o{ attachmentmaster : "namapabrik = kode"
     msbank ||--o{ attachmentmaster : "registryidbank = kode"
     trpurchasing ||--o{ attachmentdokumen : "nofaktur = nodokumen"
+    trpayment ||--o{ attachmentdokumen : "nopembayaran = nodokumen"
 
     msitem {
         str kodeitem
@@ -287,6 +290,7 @@ erDiagram
         str kodesupplier
         str namasupplier
         bool discontinue
+        small jatuhtempo
     }
     msmanufacturer {
         str namapabrik
@@ -341,6 +345,9 @@ erDiagram
         bool cancel
         date tglcancel
         str keterangancancel
+        small jatuhtempo
+        date tgljatuhtempo
+        date tgllunas
     }
     trpurchasingdetail {
         big rid PK
@@ -348,6 +355,9 @@ erDiagram
         str kodeitem
         num qty
         str satuan
+        str satuanstok
+        num konversi
+        num qtystok
         bool stockable
         num harga
         num total
@@ -390,6 +400,7 @@ erDiagram
         str kodeitem
         small qtyfactor
         num qty
+        str satuan
         str trxsource
         str trxsourcetable
         big trxsourcetablerid
@@ -469,7 +480,7 @@ erDiagram
 | `FormMasterSupplier` | Pembelian > Master | `mssupplier`, `attachmentmaster` |
 | `FormMasterPabrik` | Pembelian > Master | `msmanufacturer`, `attachmentmaster` |
 | `FormPembelian` | Pembelian | `trpurchasing`, `trpurchasingdetail`, `trhutang`, `trtransactionmaterial`, `msitemexpirydate`, `trhpp`, `trhppdetail`, `trjournal`, `trjournaldetail`, `trperiodstatus`, `attachmentdokumen` |
-| `FormPembayaran` | Pembelian | `trpayment`, `trpaymentdetail`, `trhutang`, `trjournal`, `trjournaldetail`, `trperiodstatus` |
+| `FormPembayaran` | Pembelian | `trpayment`, `trpaymentdetail`, `trhutang`, `trpurchasing` (tgllunas), `trjournal`, `trjournaldetail`, `trperiodstatus`, `attachmentdokumen` |
 | `FormMasterCOA` | Akunting > Master | `mscoa` |
 | `FormMasterBank` | Akunting > Master | `msbank`, `attachmentmaster` |
 | `FormJurnal` | Akunting | hanya lihat |

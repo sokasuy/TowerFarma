@@ -2,12 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Models\General;
 use App\Models\Item;
 use App\Models\Supplier;
 use App\Rules\UniqueIgnoringCase;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class SupplierRequest extends FormRequest
 {
@@ -45,6 +47,7 @@ class SupplierRequest extends FormRequest
             'telepon' => ['nullable', 'string', 'max:100'],
             'email' => ['nullable', 'string', 'email', 'max:100'],
             'discontinue' => ['required', 'boolean'],
+            'jatuhtempo' => ['bail', 'required', 'integer', 'between:0,32767', Rule::in(array_keys(General::dueTerms($supplier?->jatuhtempo)))],
         ];
     }
 
@@ -58,6 +61,7 @@ class SupplierRequest extends FormRequest
             'namasupplier' => 'nama supplier',
             'alamatsupplier' => 'alamat',
             'contactperson' => 'contact person',
+            'jatuhtempo' => 'jatuh tempo',
         ];
     }
 

@@ -80,8 +80,10 @@ class ItemRequest extends FormRequest
 
             $item = $this->item();
 
-            if ($item?->stockable && ! $this->boolean('stockable') && $item->hasStock()) {
-                $validator->errors()->add('stockable', 'Item ini masih punya stok, jadi tidak bisa diubah menjadi non-stockable.');
+            $errors = $item?->lockedChanges((array) $this->input('units'), (string) $this->input('utama'), $this->boolean('stockable')) ?? [];
+
+            foreach ($errors as $field => $message) {
+                $validator->errors()->add($field, $message);
             }
 
             $pairs = [];

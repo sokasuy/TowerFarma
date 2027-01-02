@@ -40,6 +40,7 @@ class Attachment extends Model
         'supplier' => [Supplier::class, 'master-supplier', 'suppliers', 'FormMasterSupplier', 'kodesupplier'],
         'manufacturer' => [Manufacturer::class, 'master-pabrik', 'manufacturers', 'FormMasterPabrik', 'namapabrik'],
         'purchasing' => [Purchasing::class, 'pembelian', 'purchasings', 'FormPembelian', 'nofaktur', 'PEMBELIAN'],
+        'payment' => [Payment::class, 'pembayaran', 'payments', 'FormPembayaran', 'nopembayaran', 'PEMBAYARAN'],
     ];
 
     public const EXTENSIONS = [

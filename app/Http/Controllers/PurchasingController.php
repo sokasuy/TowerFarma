@@ -8,6 +8,7 @@ use App\Actions\Purchasing\SavePurchasing;
 use App\Http\Requests\PurchasingRequest;
 use App\Models\Branch;
 use App\Models\Coa;
+use App\Models\General;
 use App\Models\ItemUnit;
 use App\Models\Purchasing;
 use App\Models\Supplier;
@@ -138,6 +139,8 @@ class PurchasingController extends Controller
             'openStarts' => $openPeriod->openStarts(SavePurchasing::SOURCE),
             'openPeriods' => $openPeriod->names(SavePurchasing::SOURCE, 'OPEN', $purchasing?->tglfaktur->toDateString()),
             'suppliers' => $paymentHistory ? array_intersect_key($suppliers, [$purchasing->kodesupplier => true]) : $suppliers,
+            'dueTerms' => General::dueTerms($purchasing?->jatuhtempo),
+            'supplierTerms' => Supplier::query()->whereIn('kodesupplier', array_keys($suppliers))->pluck('jatuhtempo', 'kodesupplier'),
             'branches' => $branches,
             'warehouses' => Warehouse::query()->whereIn('kodecabang', array_keys($branches))->orderBy('kodegudang')->get(['kodecabang', 'kodegudang', 'namagudang']),
             'liabilityAccounts' => Coa::liabilityChoices($purchasing?->noakun),

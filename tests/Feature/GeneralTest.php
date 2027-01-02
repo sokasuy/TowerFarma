@@ -108,4 +108,27 @@ class GeneralTest extends TestCase
 
         $this->assertDatabaseCount('msgeneral', 1);
     }
+
+    public function test_a_due_term_code_is_a_required_unique_whole_number(): void
+    {
+        DB::table('msgeneralcategorylist')->insert(['kategori' => 'jatuh tempo', 'locked' => false]);
+        $cod = General::create(['kategori' => 'jatuh tempo', 'kode' => '0', 'keterangan' => 'COD']);
+        $this->actingAs(User::factory()->admin()->create(['name' => 'Sari']));
+        $term = fn (?string $code) => ['kategori' => 'jatuh tempo', 'kode' => $code, 'keterangan' => 'TEMPO '.$code];
+
+        foreach (['', 'COD', '030', '1.5', '-1', '32768', '0'] as $code) {
+            $this->post(route('generals.store'), $term($code))->assertSessionHasErrors('kode');
+        }
+
+        $this->assertDatabaseCount('msgeneral', 1);
+        $this->post(route('generals.store'), $term('30'))->assertSessionHasNoErrors();
+        $this->put(route('generals.update', $cod), ['kategori' => 'jatuh tempo', 'kode' => '0', 'keterangan' => 'TUNAI'])->assertSessionHasNoErrors();
+        $this->post(route('generals.store'), ['kategori' => 'agama', 'keterangan' => 'HINDU'])->assertSessionHasNoErrors();
+
+        DB::table('trpurchasing')->insert(['nofaktur' => 'F1', 'tglfaktur' => '2026-12-01', 'nominalfaktur' => 0, 'kodesupplier' => 'DX', 'kodecabang' => 'Wes', 'kodegudang' => 'G1', 'noakun' => '2102', 'jatuhtempo' => 0, 'userid' => 'x']);
+        $this->put(route('generals.update', $cod), ['kategori' => 'jatuh tempo', 'kode' => '0', 'keterangan' => 'COD'])->assertForbidden();
+        $this->get(route('generals.edit', $cod))->assertSee('sudah dipakai transaksi')->assertDontSee('Simpan');
+        $this->get(route('generals.index'))->assertSee('Dipakai transaksi');
+        $this->assertDatabaseHas('msgeneral', ['rid' => $cod->rid, 'keterangan' => 'TUNAI']);
+    }
 }

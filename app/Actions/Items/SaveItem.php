@@ -4,7 +4,9 @@ namespace App\Actions\Items;
 
 use App\Models\Item;
 use App\Models\UnitConversion;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class SaveItem
 {
@@ -17,8 +19,16 @@ class SaveItem
      */
     public function handle(?Item $item, array $data, array $units, string $defaultKey, array $conversions): Item
     {
-        return DB::transaction(function () use ($item, $data, $units, $defaultKey, $conversions): Item {
+        // Antrean yang sama dengan transaksi: pembelian tidak bisa masuk di antara pemeriksaan dan penyimpanan.
+        return Cache::lock('save-transaction', 60)->block(15, fn (): Item => DB::transaction(function () use ($item, $data, $units, $defaultKey, $conversions): Item {
             if ($item) {
+                // Diperiksa lagi: transaksi bisa masuk sesudah validasi.
+                $errors = $item->lockedChanges($units, $defaultKey, (bool) $data['stockable']);
+
+                if ($errors !== []) {
+                    throw ValidationException::withMessages($errors);
+                }
+
                 $item->fill([...$data, 'updated_at' => DB::raw('CURRENT_TIMESTAMP')])->save();
             } else {
                 $item = Item::create($data);
@@ -28,7 +38,7 @@ class SaveItem
             $this->saveConversions($item, $conversions, $data['userid']);
 
             return $item;
-        });
+        }));
     }
 
     /**

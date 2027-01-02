@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $namaitem
  * @property string $qty
  * @property string $satuan
+ * @property string|null $satuanstok satuan utama item
+ * @property string|null $konversi satuan utama per satuan beli
+ * @property string|null $qtystok
  * @property bool $stockable
  * @property string $harga
  * @property string $total
@@ -22,7 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $noakundistribusi
  * @property string|null $keterangan
  */
-#[Fillable(['nofaktur', 'kodeitem', 'namaitem', 'qty', 'satuan', 'stockable', 'harga', 'total', 'namapabrik', 'tglexpired', 'noakundistribusi', 'keterangan', 'updated_at', 'userid'])]
+#[Fillable(['nofaktur', 'kodeitem', 'namaitem', 'qty', 'satuan', 'satuanstok', 'konversi', 'qtystok', 'stockable', 'harga', 'total', 'namapabrik', 'tglexpired', 'noakundistribusi', 'keterangan', 'updated_at', 'userid'])]
 class PurchasingDetail extends Model
 {
     protected $table = 'trpurchasingdetail';

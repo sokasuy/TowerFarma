@@ -6,6 +6,7 @@ use App\Actions\Hpp\MonthlyHpp;
 use App\Actions\Journal\Journal;
 use App\Actions\Period\OpenPeriod;
 use App\Models\Item;
+use App\Models\ItemUnit;
 use App\Models\Purchasing;
 use App\Models\PurchasingDetail;
 use App\Models\Supplier;
@@ -156,6 +157,7 @@ class SavePurchasing
             'kodeitem' => $row->kodeitem,
             'qtyfactor' => -$row->qtyfactor,
             'qty' => $row->qty,
+            'satuan' => $row->satuan,
             'trxsource' => $row->trxsource,
             'trxsourcetable' => $row->trxsourcetable,
             'trxsourcetablerid' => $row->trxsourcetablerid,
@@ -267,7 +269,8 @@ class SavePurchasing
                 'keterangan' => $line['keterangan'] ?? null,
                 'userid' => $userid,
                 ...($detail->exists ? ['updated_at' => $now] : []),
-            ])->save();
+            ]);
+            $detail->fill($this->stockColumns($detail))->save();
             $kept[] = $detail->rid;
             $journalLines[] = [$detail, $total];
 
@@ -275,7 +278,7 @@ class SavePurchasing
                 continue;
             }
 
-            $quantity = $this->mainUnitQuantity($detail);
+            $quantity = BigDecimal::of((string) $detail->qtystok);
             $source = ['trxsource' => self::SOURCE, 'trxsourcetable' => self::SOURCE_TABLE, 'trxsourcetablerid' => $detail->rid, 'userid' => $userid];
 
             DB::table('trtransactionmaterial')->insert([
@@ -285,6 +288,7 @@ class SavePurchasing
                 'kodeitem' => $detail->kodeitem,
                 'qtyfactor' => self::STOCK_IN,
                 'qty' => (string) $quantity,
+                'satuan' => $detail->satuanstok,
                 ...$source,
             ]);
             DB::table('trhppdetail')->insert([
@@ -424,19 +428,47 @@ class SavePurchasing
         return $affected;
     }
 
-    /** Qty dalam satuan utama item, supaya stok dan HPP tidak mencampur BOX dengan BOTOL. */
-    private function mainUnitQuantity(PurchasingDetail $detail): BigDecimal
+    /**
+     * Qty dalam satuan utama item, supaya stok dan HPP tidak mencampur BOX dengan BOTOL. Barang non stok
+     * dikosongkan. Baris lama yang item dan satuannya tetap memakai konversi saat dibeli: perubahan di
+     * master hanya berlaku untuk transaksi berikutnya.
+     *
+     * @return array{satuanstok: string|null, konversi: string|null, qtystok: string|null}
+     */
+    private function stockColumns(PurchasingDetail $detail): array
     {
+        if (! $detail->stockable) {
+            return ['satuanstok' => null, 'konversi' => null, 'qtystok' => null];
+        }
+
+        $stored = $detail->exists && ! $detail->isDirty(['kodeitem', 'satuan']) && $detail->konversi !== null;
+
+        if ($stored && BigDecimal::of((string) $detail->qty)->isEqualTo((string) $detail->getOriginal('qty'))) {
+            return ['satuanstok' => $detail->satuanstok, 'konversi' => (string) $detail->konversi, 'qtystok' => (string) $detail->qtystok];
+        }
+
         $factor = UnitConversion::factorToMainUnit($detail->kodeitem, $detail->satuan);
+        $rounded = $factor === null ? null : BigDecimal::of($factor[0])->dividedBy($factor[1], 4, RoundingMode::HalfUp);
+
+        // Selama konversinya belum berubah dipakai angka aslinya, karena 4 desimal bisa meleset.
+        if ($stored && ($rounded === null || ! $rounded->isEqualTo((string) $detail->konversi))) {
+            $factor = [(string) $detail->konversi, '1'];
+            $rounded = BigDecimal::of($factor[0]);
+        }
+
         $converted = $factor === null
-            ? BigDecimal::zero()
+            ? null
             : BigDecimal::of((string) $detail->qty)->multipliedBy($factor[0])->dividedBy($factor[1], 2, RoundingMode::HalfUp);
 
-        if ($converted->isZero()) {
+        if ($converted === null || $converted->isZero()) {
             throw ValidationException::withMessages(['lines' => "Item {$detail->kodeitem}: qty {$detail->satuan} tidak bisa dikonversi ke satuan utama, atau hasil konversinya 0."]);
         }
 
-        return $converted;
+        return [
+            'satuanstok' => $stored ? $detail->satuanstok : ItemUnit::query()->where('kodeitem', $detail->kodeitem)->where('utama', true)->value('satuan'),
+            'konversi' => (string) $rounded->toScale(4),
+            'qtystok' => (string) $converted,
+        ];
     }
 
     /**

@@ -24,8 +24,9 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Form Pembelian (`trpurchasing`, `trpurchasingdetail`) di menu Pembelian: daftar, tambah, dan ubah; sekaligus mengisi hutang (`trhutang`), stok (`trtransactionmaterial`), dan HPP rata-rata bulanan (`trhpp`, `trhppdetail`) yang membawa stok dan HPP bulan sebelumnya. Barang stok wajib diisi tgl expired (`msitemexpirydate`).
 - Pembelian otomatis membuat jurnal (`trjournal`, `trjournaldetail`) dan status periode (`trperiodstatus`), dan bisa diubah dan dibatalkan selama belum dibayar (sebagian pun tidak boleh). Faktur bisa diberi potongan (akun 5202).
 - Master Bank (`msbank`) ada di Akunting > Master.
+- Baris pembelian menyimpan qty dalam satuan utama (`satuanstok`, `konversi`, `qtystok`) dan stok menyimpan `satuan`. Faktur punya jatuh tempo (default dari Master Supplier) dan tanggal lunas yang mengikuti pembayaran.
 - Form Pembayaran (`trpayment`, `trpaymentdetail`) di menu Pembelian: membayar satu atau beberapa faktur milik satu supplier, boleh dicicil atau lebih bayar (sisa di 1203: dipotongkan atau jadi kerugian 7203), bisa diubah dan dibatalkan, otomatis membuat jurnal dan mengisi `trhutang.nominalbayar` serta `sisafaktur`.
-- Lampiran file di Master Karyawan, Item, Supplier, Pabrik, dan Bank (`attachmentmaster`) serta di Pembelian (`attachmentdokumen`).
+- Lampiran file di Master Karyawan, Item, Supplier, Pabrik, dan Bank (`attachmentmaster`) serta di Pembelian dan Pembayaran (`attachmentdokumen`).
 - Akses setiap form mengikuti Master Role Right sesuai role user yang login; `superuser` selalu punya semua hak.
 - Reset password lewat email hanya untuk superuser.
 - Menu sidebar dikelompokkan dalam dropdown; web memakai ikon Apotek Tower Farma.
@@ -489,6 +490,36 @@ Perubahan pada 28 Desember 2026 mulai pukul 19.22 sudah di-commit di branch `fea
 - Pembelian yang punya riwayat pembayaran (termasuk yang sudah dibatalkan) tidak bisa diubah tanggal faktur dan suppliernya.
 - Kunci edit hanya diambil kalau halaman user itu punya tombol aksi; akses lihat saja tidak mengunci. User yang hanya punya hak menghapus sekarang ikut mengunci.
 
+### 17.25 WIB: satuan stok, jatuh tempo, dan tanggal lunas (belum di-commit)
+
+- `trpurchasingdetail` sekarang mengisi `satuanstok` (satuan utama), `konversi` (1 kalau dibeli dalam satuan utama), dan `qtystok`. `trtransactionmaterial` mengisi `satuan`, juga pada baris balik saat cancel. Konversi qty ke satuan utama di stok sudah berjalan sebelumnya.
+- Barang non stok yang tidak punya konversi ke satuan utama: ketiga kolom itu dikosongkan.
+- Master Supplier: `jatuhtempo` wajib diisi, pilihannya dari `msgeneral` kategori `jatuh tempo` (yang disimpan kolom `kode` = jumlah hari).
+- Pembelian: `jatuhtempo` terisi dari supplier dan boleh diubah; `tgljatuhtempo` = tanggal faktur + jatuh tempo, dihitung server.
+- `trpurchasing.tgllunas` diisi tanggal pelunasan terakhir saat faktur lunas, dan dikosongkan lagi kalau pembayaran, potongan, atau nominalnya dibatalkan.
+- Database: migration `2027_01_02_200000` membuat kolom yang belum ada dan mengisi data lama yang masih kosong. Jalankan `php artisan migrate` di setiap komputer.
+- Perbaikan hasil review: pilihan jatuh tempo selalu mengirim `kode` (`keyed` di `components/select.blade.php`). Sebelumnya, kalau kodenya hanya `0` atau 0, 1, 2 berurutan, yang terkirim keterangannya sehingga form selalu ditolak.
+
+### 2 Januari 2027, 18.05 WIB: satuan utama terkunci, kode jatuh tempo, dan lampiran pembayaran (belum di-commit)
+
+- Master Item: satuan utama tidak bisa dipindah atau diganti kalau item sudah punya transaksi atau HPP. Angka konversi tetap bisa diubah.
+- Pembelian: baris lama yang item dan satuannya tetap memakai `konversi` saat dibeli; konversi baru hanya untuk transaksi berikutnya.
+- Barang non stok: `satuanstok`, `konversi`, dan `qtystok` dikosongkan.
+- Master General kategori `jatuh tempo`: kode wajib, angka bulat jumlah hari, dan tidak boleh kembar.
+- Pembayaran punya lampiran (`attachmentdokumen`, `jenisdokumen` `PEMBAYARAN`); skrip hapus data percobaan ikut menghapusnya.
+- Perbaikan hasil review: satuan di baris pembelian lama yang sudah dihapus dari Master Item tetap tampil dan bisa disimpan dengan `konversi` lamanya. Sebelumnya browser diam-diam memilih satuan utama, sehingga 2 BOX bisa tersimpan sebagai 2 STR.
+- Perbaikan hasil review: pemeriksaan kunci satuan utama di server membaca baris satuan yang sama dengan yang disimpan, jadi tidak bisa dilewati dengan kunci baris buatan yang memuat titik.
+
+### 2 Januari 2027, 21.43 WIB: data yang sudah dipakai transaksi dikunci (belum di-commit)
+
+- Master General: jatuh tempo yang sudah dipakai faktur hanya bisa dibaca (kode, keterangan, dan kategori).
+- Master Item: satuan bukan utama yang sudah dipakai transaksi tidak bisa diganti atau dihapus.
+
+### 2 Januari 2027, 21.50 WIB: pemeriksaan ulang saat menyimpan item (belum di-commit)
+
+- Penyimpanan Master Item masuk antrean yang sama dengan transaksi, dan kunci satuan serta stok diperiksa lagi tepat sebelum disimpan.
+- Diputuskan: jatuh tempo yang baru dipakai supplier (belum ada fakturnya) tetap boleh diubah.
+
 ## Perubahan pada database PostgreSQL
 
 Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh git.
@@ -540,6 +571,7 @@ Perubahan ini berlaku langsung di database dan **tidak ikut dibatalkan** oleh gi
 - 1 Januari 2027: migrasi `add_overpayment_columns_to_payment_tables` menambah `trpayment.nominalkerugian` (awal 0) dan `tglkerugian`. `trpaymentdetail.tglpelunasanfaktur` dan akun 1203, 2103, 7103, 7203 sudah ditambahkan langsung di database.
 - 2 Januari 2027: kolom `trpayment.kodesupplier` ditambahkan langsung di database; migrasi `add_supplier_to_trpayment` hanya menambahkannya di database yang belum punya (di sini tidak mengubah apa pun).
 - 2 Januari 2027: migrasi `add_cancel_to_trpaymentdetail` menambah `trpaymentdetail.cancel` (awal false), `tglcancel`, dan `keterangancancel`.
+- 2 Januari 2027: migrasi `add_stock_unit_and_due_date_columns` sudah dijalankan. Kolom `trpurchasingdetail.satuanstok`/`konversi`/`qtystok`, `trtransactionmaterial.satuan`, `mssupplier.jatuhtempo`, dan `trpurchasing.jatuhtempo`/`tgljatuhtempo`/`tgllunas` sudah ditambahkan manual sebelumnya; migrasi hanya mengisi data lama yang masih kosong (FA001: jatuh tempo 1 hari, jatuh tempo 01-01-2027).
 
 ## Hal yang masih terbuka
 

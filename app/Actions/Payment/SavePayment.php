@@ -507,6 +507,11 @@ class SavePayment
             'userid' => $userid,
             'updated_at' => DB::raw('CURRENT_TIMESTAMP'),
         ]);
+
+        // Tanggal lunas hanya terisi selama tidak ada sisa.
+        Purchasing::query()->where('nofaktur', $debt->nofaktur)->where('cancel', false)->update([
+            'tgllunas' => $paid->isGreaterThanOrEqualTo((string) $debt->nominalfaktur) ? Purchasing::settledDate($debt->nofaktur) : null,
+        ]);
     }
 
     /** Nomor jurnal pembayaran (yang memuat baris bank/kas). Dipakai saat edit, sebelum ada jurnal kerugian. */

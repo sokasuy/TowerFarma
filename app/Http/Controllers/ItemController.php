@@ -125,6 +125,8 @@ class ItemController extends Controller
         return view('items.form', [
             'item' => $item,
             'hasStock' => (bool) $item?->hasStock(),
+            'lockedUnit' => $item?->isUsed() ? $item->mainUnit() : null,
+            'usedUnits' => $item?->usedUnits() ?? [],
             'expiries' => $item?->stockable ? $item->activeExpiries() : null,
             'types' => General::codes(General::ITEM_TYPE, $item?->kodetipe),
             'categories' => General::codes(General::ITEM_CATEGORY, $item?->kodekategori),

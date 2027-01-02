@@ -71,6 +71,64 @@ class Item extends Model
         return ['stockable' => 'boolean', 'discontinue' => 'boolean', 'tgldiscontinue' => 'date'];
     }
 
+    /** Sudah ada transaksi atau HPP, termasuk yang dibatalkan. Tabel transaksi baru ditambahkan di sini. */
+    public function isUsed(): bool
+    {
+        foreach (['trpurchasingdetail', 'trtransactionmaterial', 'trhpp', 'trhppdetail'] as $table) {
+            if (DB::table($table)->where('kodeitem', $this->kodeitem)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Satuan yang sudah dipakai baris transaksi, termasuk yang dibatalkan. Tabel transaksi baru ditambahkan di sini.
+     *
+     * @return list<string>
+     */
+    public function usedUnits(): array
+    {
+        return array_values(DB::table('trpurchasingdetail')->where('kodeitem', $this->kodeitem)->distinct()->pluck('satuan')->all());
+    }
+
+    public function mainUnit(): ?string
+    {
+        return $this->units()->where('utama', true)->value('satuan');
+    }
+
+    /**
+     * Perubahan yang ditolak karena item sudah punya stok atau transaksi. Dipakai saat validasi dan diulang
+     * di dalam antrean transaksi saat menyimpan.
+     *
+     * @param  array<int|string, array<string, mixed>>  $units
+     * @return array<string, string> kolom => pesan
+     */
+    public function lockedChanges(array $units, string $mainKey, bool $stockable): array
+    {
+        $errors = [];
+
+        if ($this->stockable && ! $stockable && $this->hasStock()) {
+            $errors['stockable'] = 'Item ini masih punya stok, jadi tidak bisa diubah menjadi non-stockable.';
+        }
+
+        $main = $this->mainUnit();
+
+        if ($main !== null && ($units[$mainKey]['satuan'] ?? null) !== $main && $this->isUsed()) {
+            $errors['utama'] = "Satuan utama {$main} tidak bisa diganti karena item ini sudah punya transaksi.";
+        }
+
+        // Diganti nama = satuan lama hilang, jadi satu pemeriksaan untuk ubah dan hapus.
+        $removed = array_diff(array_intersect($this->usedUnits(), $this->units()->pluck('satuan')->all()), array_column($units, 'satuan'));
+
+        if ($removed !== []) {
+            $errors['units'] = 'Satuan '.implode(', ', $removed).' sudah dipakai transaksi, jadi tidak bisa diganti atau dihapus.';
+        }
+
+        return $errors;
+    }
+
     /** Jumlah semua pergerakan stok (termasuk stok awal) tidak 0. */
     public function hasStock(): bool
     {

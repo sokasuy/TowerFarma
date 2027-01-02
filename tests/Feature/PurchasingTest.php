@@ -24,7 +24,8 @@ class PurchasingTest extends TestCase
             DB::table('mscoa')->insert(['noakun' => $number, 'namaakun' => "AKUN {$number}", 'kelompok' => $group, 'tipe' => $type, 'debit' => $group !== 'KEWAJIBAN' && ! in_array($number, ['5202', '7101']), 'kredit' => $group === 'KEWAJIBAN' || in_array($number, ['5202', '7101']), 'userid' => 'x']);
         }
 
-        DB::table('mssupplier')->insert(['kodesupplier' => 'DX', 'namasupplier' => 'DEXA', 'userid' => 'x']);
+        DB::table('mssupplier')->insert(['kodesupplier' => 'DX', 'namasupplier' => 'DEXA', 'jatuhtempo' => 30, 'userid' => 'x']);
+        DB::table('msgeneral')->insert([['kategori' => 'jatuh tempo', 'kode' => '30', 'keterangan' => '30 HARI', 'userid' => 'x'], ['kategori' => 'jatuh tempo', 'kode' => '7', 'keterangan' => '7 HARI', 'userid' => 'x']]);
         DB::table('msmanufacturer')->insert(['namapabrik' => 'LAMA', 'discontinue' => true, 'userid' => 'x']);
         DB::table('msbranch')->insert([
             ['kodecabang' => 'Wes', 'namacabang' => 'WES', 'startdate' => '2020-01-01', 'userid' => 'x'],
@@ -96,6 +97,60 @@ class PurchasingTest extends TestCase
     {
         return DB::table('trjournaldetail')->orderBy('rid')->get()
             ->map(fn (object $row): array => [$row->noakun, $row->journalno, (float) $row->debit, (float) $row->kredit])->all();
+    }
+
+    public function test_another_unit_is_stored_and_posted_in_the_main_unit_with_a_due_date(): void
+    {
+        $this->signIn();
+        DB::table('msroleright')->where('role', 'admin')->update(['menghapus' => true]);
+        $purchasing = $this->buy(['tgljatuhtempo' => '2099-01-01', 'lines' => [
+            $this->line(['qty' => '2', 'satuan' => 'BOX']),
+            $this->line(['kodeitem' => 'JASA', 'qty' => '1', 'satuan' => 'KALI', 'noakundistribusi' => '5201']),
+        ]]);
+
+        $this->assertDatabaseHas('trpurchasingdetail', ['kodeitem' => 'PCT', 'qty' => 2, 'satuan' => 'BOX', 'satuanstok' => 'STR', 'konversi' => 48, 'qtystok' => 96]);
+        $this->assertDatabaseHas('trpurchasingdetail', ['kodeitem' => 'JASA', 'satuanstok' => null, 'konversi' => null, 'qtystok' => null]);
+        $this->assertDatabaseHas('trtransactionmaterial', ['kodeitem' => 'PCT', 'qtyfactor' => 1, 'qty' => 96, 'satuan' => 'STR']);
+        // Default dari supplier, tanggalnya dihitung server.
+        $this->assertSame(30, $purchasing->jatuhtempo);
+        $this->assertSame('2027-01-09', $purchasing->tgljatuhtempo->toDateString());
+        $this->get(route('purchasings.create'))->assertOk()->assertSee('name="jatuhtempo"', false);
+
+        $this->put(route('purchasings.update', $purchasing), $this->input(['jatuhtempo' => '99']))->assertSessionHasErrors('jatuhtempo');
+        $this->put(route('purchasings.update', $purchasing), $this->input(['jatuhtempo' => '7']))->assertSessionHasNoErrors();
+        $this->assertSame('2026-12-17', $purchasing->fresh()->tgljatuhtempo->toDateString());
+
+        $this->delete(route('purchasings.destroy', $purchasing), ['tglcancel' => '2026-12-10'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('trtransactionmaterial', ['kodeitem' => 'PCT', 'qtyfactor' => -1, 'qty' => 10, 'satuan' => 'STR']);
+    }
+
+    public function test_a_changed_conversion_only_affects_later_purchases(): void
+    {
+        $this->signIn();
+        $purchasing = $this->buy(['lines' => [$this->line(['qty' => '2', 'satuan' => 'BOX'])]]);
+        $rid = $purchasing->details()->value('rid');
+        DB::table('msconversionunit')->where('satuanasal', 'BOX')->update(['qtytujuan' => 50]);
+        $edit = fn (string $qty, string $price) => $this->put(route('purchasings.update', $purchasing), $this->input(['lines' => [$this->line(['rid' => $rid, 'qty' => $qty, 'satuan' => 'BOX', 'harga' => $price])]]))->assertSessionHasNoErrors();
+        $stored = function (int $factor, int $quantity) use ($rid): void {
+            $this->assertDatabaseHas('trpurchasingdetail', ['rid' => $rid, 'konversi' => $factor, 'qtystok' => $quantity]);
+            $this->assertDatabaseHas('trtransactionmaterial', ['trxsourcetablerid' => $rid, 'qty' => $quantity]);
+            $this->assertDatabaseHas('trhppdetail', ['trxsourcetablerid' => $rid, 'qty' => $quantity]);
+        };
+
+        $edit('2', '2000');
+        $stored(48, 96);
+        $edit('3', '2000');
+        $stored(48, 144);
+
+        $new = $this->buy(['lines' => [$this->line(['qty' => '2', 'satuan' => 'BOX'])]]);
+        $this->assertDatabaseHas('trpurchasingdetail', ['nofaktur' => $new->nofaktur, 'konversi' => 50, 'qtystok' => 100]);
+
+        // Satuan dihapus dari master: baris lama tetap memakai satuan dan konversinya.
+        DB::table('msconversionunit')->where('kodeitem', 'PCT')->delete();
+        DB::table('msitemunit')->where('kodeitem', 'PCT')->where('satuan', 'BOX')->delete();
+        $edit('4', '2000');
+        $stored(48, 192);
+        $this->get(route('purchasings.edit', $purchasing))->assertSee('<option value="BOX" selected>BOX</option>', false);
     }
 
     public function test_saving_writes_a_balanced_journal_and_editing_replaces_it(): void
@@ -576,7 +631,7 @@ class PurchasingTest extends TestCase
     {
         $this->signIn();
         $purchasing = $this->buy();
-        DB::table('mssupplier')->insert(['kodesupplier' => 'KF', 'namasupplier' => 'KIMIA', 'userid' => 'x']);
+        DB::table('mssupplier')->insert(['kodesupplier' => 'KF', 'namasupplier' => 'KIMIA', 'jatuhtempo' => 7, 'userid' => 'x']);
         DB::table('trpaymentdetail')->insert(['nopembayaran' => 'PAY2612100001', 'nofaktur' => $purchasing->nofaktur, 'nominalfaktur' => 1, 'tglpelunasanfaktur' => '2026-12-11', 'cancel' => true, 'userid' => 'x']);
         $input = fn (array $change) => $this->input(['nofaktur' => $purchasing->nofaktur, ...$change]);
 

@@ -13,7 +13,13 @@ class SupplierTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const VALID = ['kodesupplier' => '', 'namasupplier' => 'kimia farma', 'discontinue' => '0'];
+    private const VALID = ['kodesupplier' => '', 'namasupplier' => 'kimia farma', 'discontinue' => '0', 'jatuhtempo' => '30'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        DB::table('msgeneral')->insert(['kategori' => 'jatuh tempo', 'kode' => '30', 'keterangan' => '30 HARI', 'userid' => 'x']);
+    }
 
     private function signIn(): void
     {
@@ -50,7 +56,7 @@ class SupplierTest extends TestCase
         $this->post(route('suppliers.store'), [...self::VALID, 'namasupplier' => ' kimia  farma 2', 'email' => 'Sales@kf.co.id'])
             ->assertRedirect(route('suppliers.index'));
 
-        $this->assertDatabaseHas('mssupplier', ['kodesupplier' => 'KMFRM2', 'namasupplier' => 'KIMIA FARMA 2', 'email' => 'Sales@kf.co.id', 'userid' => 'Sari']);
+        $this->assertDatabaseHas('mssupplier', ['kodesupplier' => 'KMFRM2', 'namasupplier' => 'KIMIA FARMA 2', 'email' => 'Sales@kf.co.id', 'jatuhtempo' => 30, 'userid' => 'Sari']);
     }
 
     public function test_the_code_can_be_typed_and_a_long_generated_code_is_kept_whole(): void
@@ -72,7 +78,7 @@ class SupplierTest extends TestCase
         $second = Supplier::findOrFail('KMFRM');
 
         $this->put(route('suppliers.update', $second), [...self::VALID, 'namasupplier' => 'dexa'])->assertSessionHasErrors('namasupplier');
-        $this->put(route('suppliers.update', $second), ['kodesupplier' => 'ZZ', 'namasupplier' => 'kimia farma', 'discontinue' => '1'])
+        $this->put(route('suppliers.update', $second), ['kodesupplier' => 'ZZ', 'namasupplier' => 'kimia farma', 'discontinue' => '1', 'jatuhtempo' => '30'])
             ->assertRedirect(route('suppliers.index'));
 
         $this->assertDatabaseHas('mssupplier', ['kodesupplier' => 'KMFRM', 'namasupplier' => 'KIMIA FARMA', 'discontinue' => true]);
@@ -92,6 +98,8 @@ class SupplierTest extends TestCase
             'kode terlalu panjang' => [['kodesupplier' => str_repeat('A', 256)], 'kodesupplier'],
             'nama kosong' => [['namasupplier' => ''], 'namasupplier'],
             'email salah' => [['email' => 'bukan-email'], 'email'],
+            'tanpa jatuh tempo' => [['jatuhtempo' => ''], 'jatuhtempo'],
+            'jatuh tempo di luar daftar' => [['jatuhtempo' => '99'], 'jatuhtempo'],
         ];
     }
 

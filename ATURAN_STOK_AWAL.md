@@ -27,7 +27,7 @@ union all select 'trhpp', count(*), string_agg(distinct userid, ', ') from trhpp
 union all select 'trhppdetail', count(*), string_agg(distinct userid, ', ') from trhppdetail
 union all select 'trjournaldetail', count(*), string_agg(distinct userid, ', ') from trjournaldetail where trxsource in ('FormPembelian', 'FormPembayaran')
 union all select 'trperiodstatus', count(*), string_agg(distinct userid, ', ') from trperiodstatus where trxsource in ('FormPembelian', 'FormPembayaran')
-union all select 'attachmentdokumen', count(*), string_agg(distinct userid, ', ') from attachmentdokumen where groupdata = 'FormPembelian';
+union all select 'attachmentdokumen', count(*), string_agg(distinct userid, ', ') from attachmentdokumen where groupdata in ('FormPembelian', 'FormPembayaran');
 ```
 
 **Langkah 2: hapus.** Jalankan seluruh blok ini. Baris terakhirnya `rollback`, jadi percobaan pertama tidak menghapus apa pun. Sisa baris per tabel tampil di tab **Messages** dan harus semuanya 0. Kalau sudah benar, ganti `rollback` menjadi `commit` lalu jalankan lagi.
@@ -56,7 +56,7 @@ delete from trtransactionmaterial where trxsource = 'FormPembelian';
 delete from trhppdetail where trxsource = 'FormPembelian';
 delete from trhpp;
 delete from trperiodstatus where trxsource in ('FormPembelian', 'FormPembayaran');
-delete from attachmentdokumen where groupdata = 'FormPembelian';
+delete from attachmentdokumen where groupdata in ('FormPembelian', 'FormPembayaran');
 
 delete from trpurchasingdetail;
 delete from trpurchasing;
@@ -72,7 +72,7 @@ begin
         (select count(*) from trhpp),
         (select count(*) from trhppdetail),
         (select count(*) from trperiodstatus where trxsource in ('FormPembelian', 'FormPembayaran')),
-        (select count(*) from attachmentdokumen where groupdata = 'FormPembelian'),
+        (select count(*) from attachmentdokumen where groupdata in ('FormPembelian', 'FormPembayaran')),
         (select count(*) from trpayment),
         (select count(*) from trpaymentdetail);
 end $$;
@@ -80,7 +80,7 @@ end $$;
 rollback;
 ```
 
-**Sesudah `commit`:** SQL tidak bisa menghapus file. Hapus folder `attachmentdokumen/FormPembelian` di dalam folder lampiran (`ATTACHMENT_PATH`, default `resources/attachment`) di komputer server web, supaya file percobaan tidak menghalangi unggahan bernama sama pada faktur baru.
+**Sesudah `commit`:** SQL tidak bisa menghapus file. Hapus folder `attachmentdokumen/FormPembelian` dan `attachmentdokumen/FormPembayaran` di dalam folder lampiran (`ATTACHMENT_PATH`, default `resources/attachment`) di komputer server web, supaya file percobaan tidak menghalangi unggahan bernama sama pada faktur atau pembayaran baru.
 
 ## Aturan umum
 
@@ -114,6 +114,7 @@ Impor ini tidak membuat jurnal. Saldo awal akunting diurus terpisah.
 | `kodeitem` | kode item |
 | `qtyfactor` | `1` |
 | `qty` | jumlah dalam satuan utama, positif |
+| `satuan` | satuan utama item, ditulis persis seperti di master |
 | `trxsource` | `STOK AWAL` |
 | `trxsourcetable` | `STOK AWAL` |
 | `trxsourcetablerid` | `0` |
@@ -122,8 +123,8 @@ Impor ini tidak membuat jurnal. Saldo awal akunting diurus terpisah.
 Jangan memakai `trpurchasingdetail` sebagai `trxsourcetable`: stok awal bisa ikut terhapus atau dibalik saat faktur pembelian diubah atau dibatalkan.
 
 ```sql
-insert into trtransactionmaterial (tanggal, kodecabang, kodegudang, kodeitem, qtyfactor, qty, trxsource, trxsourcetable, trxsourcetablerid, userid)
-values ('2026-11-30', 'KODECABANG', 'KODEGUDANG', 'KODEITEM', 1, 96, 'STOK AWAL', 'STOK AWAL', 0, 'IMPOR');
+insert into trtransactionmaterial (tanggal, kodecabang, kodegudang, kodeitem, qtyfactor, qty, satuan, trxsource, trxsourcetable, trxsourcetablerid, userid)
+values ('2026-11-30', 'KODECABANG', 'KODEGUDANG', 'KODEITEM', 1, 96, 'SATUAN UTAMA', 'STOK AWAL', 'STOK AWAL', 0, 'IMPOR');
 ```
 
 ## trhpp

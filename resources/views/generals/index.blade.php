@@ -31,12 +31,12 @@
                 </thead>
                 <tbody>
                     @forelse ($generals as $general)
-                        @php($canEdit = in_array($general->kategori, $editable, true))
+                        @php($canEdit = in_array($general->kategori, $editable, true) && ! $general->usedByTransaction())
                         <tr>
                             <td>
                                 {{ $general->kategori }}
                                 @unless ($canEdit)
-                                    <span class="badge text-bg-secondary">Terkunci</span>
+                                    <span class="badge text-bg-secondary">{{ in_array($general->kategori, $editable, true) ? 'Dipakai transaksi' : 'Terkunci' }}</span>
                                 @endunless
                             </td>
                             <td>{{ $general->kode }}</td>

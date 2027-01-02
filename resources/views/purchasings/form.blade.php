@@ -63,6 +63,16 @@
                         <div class="form-text mt-n2 mb-3">Punya riwayat pembayaran: tanggal faktur dan supplier tidak bisa diubah.</div>
                     @endif
                 </div>
+                <div class="col-md-4"><x-select name="jatuhtempo" label="Jatuh tempo" :options="$dueTerms" keyed :value="$purchasing?->jatuhtempo" required /></div>
+                <div class="col-md-4"><x-field name="tgljatuhtempo" label="Tanggal jatuh tempo" type="date" :value="$purchasing?->tgljatuhtempo?->toDateString()" readonly tabindex="-1" /></div>
+                @if ($purchasing?->tgllunas)
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label for="tgllunas" class="form-label">Tanggal lunas</label>
+                            <input id="tgllunas" type="date" class="form-control" value="{{ $purchasing->tgllunas->toDateString() }}" disabled>
+                        </div>
+                    </div>
+                @endif
                 <div class="col-md-4"><x-select name="kodecabang" label="Cabang" :options="$branches" :value="$purchasing?->kodecabang" required /></div>
                 <div class="col-md-4">
                     <div class="mb-3">
@@ -199,6 +209,24 @@
                 }
             };
 
+            const supplierTerms = @json($supplierTerms);
+            const term = form.elements.jatuhtempo;
+
+            // Hanya pratinjau; tanggal yang disimpan dihitung di server. Dihitung dalam UTC supaya tanggal tidak bergeser.
+            const showDueDate = () => {
+                const date = new Date(`${form.elements.tglfaktur.value}T00:00:00Z`);
+                date.setUTCDate(date.getUTCDate() + Number(term.value));
+                form.elements.tgljatuhtempo.value = term.value === '' || Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
+            };
+            const useSupplierTerm = () => {
+                term.value = supplierTerms[form.elements.kodesupplier.value] ?? '';
+                showDueDate();
+            };
+
+            form.elements.kodesupplier.addEventListener('change', useSupplierTerm);
+            term.addEventListener('change', showDueDate);
+            form.elements.tglfaktur.addEventListener('input', showDueDate);
+
             // Hanya pratinjau; total yang disimpan dihitung di server.
             const recalculate = () => {
                 let nominal = 0;
@@ -301,6 +329,10 @@
 
             filterWarehouses();
             recalculate();
+            @unless ($readonly)
+                // Nilai tersimpan atau isian sebelumnya tidak ditimpa.
+                term.value === '' ? useSupplierTerm() : showDueDate();
+            @endunless
         })();
     </script>
 @endpush

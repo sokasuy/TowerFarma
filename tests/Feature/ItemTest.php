@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Items\SaveItem;
 use App\Models\Coa;
 use App\Models\Item;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -276,5 +278,40 @@ class ItemTest extends TestCase
 
         $this->assertDatabaseCount('msitem', 1);
         $this->assertDatabaseCount('msitemunit', 0);
+    }
+
+    public function test_the_main_unit_is_locked_once_the_item_has_a_transaction(): void
+    {
+        $this->signIn();
+        $this->post(route('items.store'), $this->input());
+        // Belum ada transaksi: satuan utama masih bisa dipindah.
+        $this->put(route('items.update', 'PMTRKLCHRY'), $this->input(['utama' => '1']))->assertSessionHasNoErrors();
+        $this->put(route('items.update', 'PMTRKLCHRY'), $this->input())->assertSessionHasNoErrors();
+        DB::table('trpurchasingdetail')->insert(['nofaktur' => 'F1', 'kodeitem' => 'PMTRKLCHRY', 'namaitem' => 'X', 'qty' => 1, 'satuan' => 'BOX', 'stockable' => true, 'harga' => 1, 'total' => 1, 'noakundistribusi' => '1301', 'userid' => 'x']);
+
+        $this->put(route('items.update', 'PMTRKLCHRY'), $this->input(['utama' => '1']))->assertSessionHasErrors('utama');
+        $renamed = $this->input(['units' => [['satuan' => 'STR'], ['satuan' => 'BOX']], 'conversions' => []]);
+        $this->put(route('items.update', 'PMTRKLCHRY'), $renamed)->assertSessionHasErrors('utama');
+        $this->assertDatabaseHas('msitemunit', ['kodeitem' => 'PMTRKLCHRY', 'satuan' => 'BOTOL', 'utama' => true]);
+        $this->get(route('items.edit', 'PMTRKLCHRY'))->assertSee('Satuan utama BOTOL terkunci');
+
+        $this->put(route('items.update', 'PMTRKLCHRY'), $this->input(['conversions' => [['qtyasal' => '1', 'satuanasal' => 'BOX', 'qtytujuan' => '100', 'satuantujuan' => 'BOTOL']]]))
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('msconversionunit', ['satuanasal' => 'BOX', 'qtytujuan' => 100]);
+
+        // BOX dipakai transaksi: tidak bisa diganti atau dihapus.
+        foreach ([[['satuan' => 'BOTOL']], [['satuan' => 'BOTOL'], ['satuan' => 'STR']]] as $units) {
+            $this->put(route('items.update', 'PMTRKLCHRY'), $this->input(['units' => $units, 'conversions' => []]))->assertSessionHasErrors('units');
+        }
+
+        $this->assertDatabaseHas('msitemunit', ['kodeitem' => 'PMTRKLCHRY', 'satuan' => 'BOX']);
+
+        // Transaksi yang masuk sesudah validasi tetap menggagalkan penyimpanan.
+        $item = Item::findOrFail('PMTRKLCHRY');
+        $this->assertThrows(
+            fn () => app(SaveItem::class)->handle($item, ['stockable' => true, 'userid' => 'x'], [['satuan' => 'BOTOL'], ['satuan' => 'BOX']], '1', []),
+            ValidationException::class,
+        );
+        $this->assertDatabaseHas('msitemunit', ['kodeitem' => 'PMTRKLCHRY', 'satuan' => 'BOTOL', 'utama' => true]);
     }
 }

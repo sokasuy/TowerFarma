@@ -42,6 +42,7 @@
                             <td class="text-end">{{ number_format((float) (string) $payment->leftover(), 2, ',', '.') }}</td>
                             <td>{{ $payment->cancel ? 'Dibatalkan' : 'Aktif' }}</td>
                             <td class="text-end text-nowrap">
+                                <a href="{{ route('payments.attachments.index', $payment) }}" class="btn btn-sm btn-outline-secondary">Lampiran</a>
                                 @can('FormJurnal', 'melihat')
                                     <a href="{{ route('journals.show', ['no' => $payment->nopembayaran]) }}" class="btn btn-sm btn-outline-secondary">Jurnal</a>
                                 @endcan

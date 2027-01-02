@@ -126,6 +126,7 @@
         @endunless
         <a href="{{ route('payments.index') }}" class="btn btn-outline-secondary mb-4">{{ $readonly ? 'Kembali' : 'Batal' }}</a>
         @if ($payment)
+            <a href="{{ route('payments.attachments.index', $payment) }}" class="btn btn-outline-secondary mb-4">Lampiran</a>
             @can('FormJurnal', 'melihat')
                 <a href="{{ route('journals.show', ['no' => $payment->nopembayaran]) }}" class="btn btn-outline-secondary mb-4">Jurnal</a>
             @endcan

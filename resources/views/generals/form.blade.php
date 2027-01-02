@@ -3,7 +3,7 @@
 
 @section('body')
     @if ($locked)
-        <div class="alert alert-info">Kategori ini terkunci, datanya hanya bisa dibaca.</div>
+        <div class="alert alert-info">{{ $used ? 'Jatuh tempo ini sudah dipakai transaksi, jadi hanya bisa dibaca.' : 'Kategori ini terkunci, datanya hanya bisa dibaca.' }}</div>
     @endif
 
     <form action="{{ $general ? route('generals.update', $general) : route('generals.store') }}" method="post">

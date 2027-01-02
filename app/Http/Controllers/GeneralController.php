@@ -47,6 +47,7 @@ class GeneralController extends Controller
             'general' => null,
             'categories' => GeneralCategory::editableNames(),
             'locked' => false,
+            'used' => false,
         ]);
     }
 
@@ -60,12 +61,14 @@ class GeneralController extends Controller
     public function edit(General $general): View
     {
         $editable = GeneralCategory::editableNames();
-        $locked = ! in_array($general->kategori, $editable, true);
+        $used = $general->usedByTransaction();
+        $locked = $used || ! in_array($general->kategori, $editable, true);
 
         return view('generals.form', [
             'general' => $general,
             'categories' => $locked ? [$general->kategori] : $editable,
             'locked' => $locked,
+            'used' => $used,
         ]);
     }
 

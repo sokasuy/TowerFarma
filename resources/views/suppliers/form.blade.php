@@ -26,6 +26,7 @@
                     <div class="col-md-4"><x-field name="contactperson" label="Contact person" :value="$supplier?->contactperson" maxlength="100" class="text-uppercase" /></div>
                     <div class="col-md-4"><x-field name="telepon" label="Telepon" type="tel" :value="$supplier?->telepon" maxlength="100" /></div>
                     <div class="col-md-4"><x-field name="email" label="Email" type="email" :value="$supplier?->email" maxlength="100" /></div>
+                    <div class="col-md-4"><x-select name="jatuhtempo" label="Jatuh tempo" :options="$dueTerms" keyed :value="$supplier?->jatuhtempo" required /></div>
                     <div class="col-12">
                         <div class="form-check">
                             <input type="hidden" name="discontinue" value="0">

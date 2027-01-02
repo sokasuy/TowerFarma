@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Tabel msgeneral (daftar pilihan) dipakai bersama aplikasi desktop. rid dan created_at diisi database.
@@ -40,11 +41,20 @@ class General extends Model
 
     public const BANK = 'bank & kas';
 
+    public const DUE_TERM = 'jatuh tempo';
+
     protected $table = 'msgeneral';
 
     protected $primaryKey = 'rid';
 
     public $timestamps = false;
+
+    /** Kode jatuh tempo yang sudah ada di faktur, termasuk yang dibatalkan. Tabel transaksi baru ditambahkan di sini. */
+    public function usedByTransaction(): bool
+    {
+        return $this->kategori === self::DUE_TERM && ctype_digit((string) $this->kode)
+            && DB::table('trpurchasing')->where('jatuhtempo', (int) $this->kode)->exists();
+    }
 
     /**
      * @return list<string>
@@ -58,6 +68,14 @@ class General extends Model
             ->get()
             ->map(fn (General $general): string => $general->keterangan)
             ->all());
+    }
+
+    /**
+     * @return array<string, string> jumlah hari => keterangan
+     */
+    public static function dueTerms(?int $current = null): array
+    {
+        return static::codes(self::DUE_TERM, $current === null ? null : (string) $current);
     }
 
     /**

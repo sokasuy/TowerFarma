@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Branch;
 use App\Models\Coa;
+use App\Models\General;
 use App\Models\Item;
 use App\Models\ItemUnit;
 use App\Models\Manufacturer;
@@ -42,6 +43,11 @@ class PurchasingRequest extends FormRequest
             }
         }
 
+        // Kalau tidak diisi, ikut master supplier.
+        if (blank($this->input('jatuhtempo')) && is_string($code = $this->input('kodesupplier'))) {
+            $this->merge(['jatuhtempo' => Supplier::query()->find($code)?->jatuhtempo]);
+        }
+
         if (is_array($lines = $this->input('lines'))) {
             $this->merge(['lines' => array_map(function (mixed $line): mixed {
                 if (is_array($line) && is_string($line['keterangan'] ?? null)) {
@@ -67,6 +73,7 @@ class PurchasingRequest extends FormRequest
             ...($purchasing ? [] : ['nofaktur' => ['bail', 'nullable', 'string', 'max:50', Rule::notIn([self::OPENING_STOCK]), 'not_regex:/^PAY\d{10}$/i', new UniqueIgnoringCase(Purchasing::class, 'nofaktur')]]),
             'tglfaktur' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:'.Branch::today()],
             'kodesupplier' => ['required', 'string', Rule::in(array_keys(self::suppliers($purchasing?->kodesupplier)))],
+            'jatuhtempo' => ['bail', 'required', 'integer', 'between:0,32767', Rule::in(array_keys(General::dueTerms($purchasing?->jatuhtempo)))],
             'kodecabang' => ['required', 'string', 'max:25', Rule::in(array_keys(Branch::choices($purchasing?->kodecabang)))],
             'kodegudang' => ['required', 'string', 'max:25', Rule::exists(Warehouse::class, 'kodegudang')->where('kodecabang', $branch)],
             'noakun' => ['required', 'string', Rule::in(array_keys(Coa::liabilityChoices($purchasing?->noakun)))],
@@ -100,12 +107,15 @@ class PurchasingRequest extends FormRequest
             $units = ItemUnit::query()->whereIn('kodeitem', array_column((array) $this->input('lines'), 'kodeitem'))->get()->groupBy('kodeitem');
 
             foreach ((array) $this->input('lines') as $key => $line) {
-                if (! $units->get($line['kodeitem'])?->contains('satuan', $line['satuan'])) {
+                $detail = $stored->get((int) ($line['rid'] ?? 0));
+                // Satuan yang sudah tersimpan tetap sah walaupun dihapus dari master item.
+                $keepsUnit = $detail?->kodeitem === $line['kodeitem'] && $detail->satuan === $line['satuan'];
+
+                if (! $keepsUnit && ! $units->get($line['kodeitem'])?->contains('satuan', $line['satuan'])) {
                     $validator->errors()->add("lines.{$key}.satuan", 'Satuan ini bukan satuan item tersebut.');
                 }
 
                 // Baris lama memakai status stok yang tersalin saat dibuat.
-                $detail = $stored->get((int) ($line['rid'] ?? 0));
                 $stockable = $detail?->kodeitem === $line['kodeitem'] ? $detail->stockable : $items[$line['kodeitem']]->stockable;
 
                 if ($stockable && blank($line['tglexpired'] ?? null)) {
@@ -124,6 +134,7 @@ class PurchasingRequest extends FormRequest
             'nofaktur' => 'no faktur',
             'tglfaktur' => 'tanggal faktur',
             'kodesupplier' => 'supplier',
+            'jatuhtempo' => 'jatuh tempo',
             'kodecabang' => 'cabang',
             'kodegudang' => 'gudang',
             'noakun' => 'akun hutang',
@@ -159,6 +170,7 @@ class PurchasingRequest extends FormRequest
     {
         return [
             ...$this->safe()->except('lines'),
+            'tgljatuhtempo' => Purchasing::dueDate($this->validated('tglfaktur'), $this->validated('jatuhtempo')),
             'userid' => $this->user()->auditName(),
         ];
     }

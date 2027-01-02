@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -25,8 +26,11 @@ use Illuminate\Support\Facades\DB;
  * @property bool $cancel
  * @property CarbonInterface|null $tglcancel
  * @property string|null $keterangancancel
+ * @property int|null $jatuhtempo hari
+ * @property CarbonInterface|null $tgljatuhtempo
+ * @property CarbonInterface|null $tgllunas diisi pembayaran
  */
-#[Fillable(['nofaktur', 'tglfaktur', 'nominalfaktur', 'kodesupplier', 'kodecabang', 'kodegudang', 'keterangan', 'noakun', 'potongan', 'cancel', 'tglcancel', 'keterangancancel', 'updated_at', 'userid'])]
+#[Fillable(['nofaktur', 'tglfaktur', 'nominalfaktur', 'kodesupplier', 'kodecabang', 'kodegudang', 'keterangan', 'noakun', 'potongan', 'cancel', 'tglcancel', 'keterangancancel', 'jatuhtempo', 'tgljatuhtempo', 'updated_at', 'userid'])]
 class Purchasing extends Model
 {
     protected $table = 'trpurchasing';
@@ -34,6 +38,24 @@ class Purchasing extends Model
     protected $primaryKey = 'rid';
 
     public $timestamps = false;
+
+    public static function dueDate(string $invoiceDate, int|string $days): string
+    {
+        return CarbonImmutable::parse($invoiceDate)->addDays((int) $days)->toDateString();
+    }
+
+    /** Tanggal pelunasan terakhir; baris atau pembayaran yang dibatalkan tidak dihitung. */
+    public static function settledDate(string $number): ?string
+    {
+        // leftJoin: saat pembayaran baru disimpan, headernya belum ada.
+        $date = DB::table('trpaymentdetail')
+            ->leftJoin('trpayment', 'trpayment.nopembayaran', '=', 'trpaymentdetail.nopembayaran')
+            ->where('trpaymentdetail.nofaktur', $number)
+            ->whereRaw('coalesce(trpaymentdetail.cancel, false) = false and coalesce(trpayment.cancel, false) = false')
+            ->max('trpaymentdetail.tglpelunasanfaktur');
+
+        return $date === null ? null : substr((string) $date, 0, 10);
+    }
 
     /**
      * @return HasMany<PurchasingDetail, $this>
@@ -62,6 +84,6 @@ class Purchasing extends Model
      */
     protected function casts(): array
     {
-        return ['tglfaktur' => 'date', 'cancel' => 'boolean', 'tglcancel' => 'date'];
+        return ['tglfaktur' => 'date', 'cancel' => 'boolean', 'tglcancel' => 'date', 'jatuhtempo' => 'integer', 'tgljatuhtempo' => 'date', 'tgllunas' => 'date'];
     }
 }
